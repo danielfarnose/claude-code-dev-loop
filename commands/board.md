@@ -15,6 +15,8 @@ $ARGUMENTS
    next to the BOARD): one item per `T-NN`, checked when the ticket line is `[x]` — that is where
    the operator sees which tests the ticket will get and which are already green. `--dry-run`
    prints them too.
+2b. Regenerate the operator's page: `node ${CLAUDE_PLUGIN_ROOT}/scripts/board-html.mjs <BOARD.md path>`
+   → `BOARD.html` next to the BOARD (runs without Trello too; it needs no credentials). Give its path.
 3. If it fails on credentials: tell the human to copy the plugin's `.env.example` to
    `~/.claude/squad.env` (Claude) or `~/.codex/squad.env` (Codex) and fill it in THEMSELVES (API key + Token from https://trello.com/power-ups/admin;
    the "Secret" on that page is NOT used — it's for OAuth). The `.env` is gitignored. NEVER ask

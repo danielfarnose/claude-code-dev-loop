@@ -98,6 +98,25 @@ Default design route on a task that changes a screen: lead runs a SCOPED `impecc
 before reporting. Declare here the viewports that must hold (e.g. `390 · 1280`).
 To disable that default in this project, say so explicitly here. -->
 
+## §Deploy
+<!-- Read by /squad:deploy ($squad:codex-deploy). Operator rule 2026-11-29: every deploy runs
+update → deploy → secure → harden → optimize, in that order. Without this section the squad does
+NOT deploy. Exact commands, one per line; `n/a — <reason>` when a check does not apply here.
+- URL: <public https URL> · Health: <path, e.g. /api/health>
+- Server: <how to reach it, e.g. `ssh <alias>`> · Base: <branch that gets deployed, e.g. main>
+- Live jobs: <command that lists work in progress; empty output = safe to recreate>
+- Update: <puts the server on the verified commit, e.g. `ssh x 'cd /srv/app && git pull --ff-only'`>
+- Deploy: <the project's script: build while the old version serves → up → healthy>
+- Version check: <command that prints the served commit> (optional)
+- Smoke: <the project's smoke script>
+- Rollback: <how to go back to the previous version>
+- Clean: <e.g. `docker builder prune -f --filter until=72h`> · Disk alert: <e.g. 80%>
+- Secrets files: <server paths that must be mode 600, e.g. /srv/app/.env>
+- Ports check: <command, e.g. `ss -tlnp`> · Allowed: <e.g. 22 from the operator's IP, 80, 443>
+- Operator-only: <what only the operator can close: cloud firewall, DNS, key rotation — and where>
+- Speed: <extra measure beyond TTFB, e.g. PageSpeed mobile LCP> · Speed log: <file, e.g. docs/deploy-speed.md>
+-->
+
 ## Git / close
 <!-- Branch policy, what gets committed/pushed on close, what never gets uploaded.
 NOTE: `/squad:run` (Claude) and `$squad:codex-run` (Codex) run every task in an isolated worktree (branch `squad/<run-id>`) and merge it with

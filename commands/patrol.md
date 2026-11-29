@@ -49,7 +49,7 @@ You (LEAD) orchestrate; agents do NOT call each other. Caveman mode. Non-blockin
    Commit BOARD + tickets + flow planning artifacts by explicit path, then
    `worktree.sh merge` + `clean` (same as `/squad:run`). A `blocked` P1 → **don't merge**: the
    worktree stays alive; likewise for incomplete required flow/PM review or Trello evidence
-   delivery. Report: findings by priority · tickets created · P1s fixed
+   delivery. Report (to the operator: simple language + the board page — `commands/run.md` «Talking to the operator»): findings by priority · tickets created · P1s fixed
    (commits) · blocked with reason · what's queued for `/squad:run`.
 
 ## Rules

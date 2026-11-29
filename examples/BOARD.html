@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Squad — acme-billing</title>
+<style>
+:root{--bg:#fafaf9;--fg:#1c1917;--mut:#78716c;--card:#fff;--line:#e7e5e4;--acc:#2563eb;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1917;--fg:#f5f5f4;--mut:#a8a29e;--card:#292524;--line:#44403c;--acc:#60a5fa;--ok:#4ade80}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:860px;margin:auto;padding:20px 16px 60px}h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:28px 0 10px}
+.muted{color:var(--mut)}.small{font-size:.85rem}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+ol.steps button{width:100%;min-height:64px;border:2px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:8px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+ol.steps button.past{border-color:var(--ok)}ol.steps button.now{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+ol.steps button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.num{font-weight:700;font-size:1.1rem}.here{font-size:.75rem;color:var(--acc);font-weight:600}
+.explain{margin-top:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.bar button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar input{flex:1;min-width:180px;font:inherit;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.group h3{font-size:1rem;margin:18px 0 6px;display:flex;align-items:center;gap:8px}.n{color:var(--mut);font-weight:400}
+.ticket{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px 0;padding:0 14px}
+.ticket summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 0;list-style:none}.ticket summary::-webkit-details-marker{display:none}
+.ticket .t{flex:1}.ticket[open] summary{border-bottom:1px solid var(--line)}
+.badge{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap;color:var(--mut)}.badge.ok{color:var(--ok);border-color:var(--ok)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--mut)}
+.dot.done{background:var(--ok)}.dot.in_progress{background:#f59e0b}.dot.qa{background:#8b5cf6}.dot.blocked{background:#dc2626}.dot.ready{background:#94a3b8}
+.ex{background:color-mix(in srgb,var(--acc) 8%,transparent);border-left:3px solid var(--acc);padding:6px 10px;border-radius:6px}
+h4{margin:12px 0 4px;font-size:.9rem}ul.tests{list-style:none;padding:0;margin:0}ul.tests li{padding:5px 0;border-top:1px dashed var(--line);font-size:.92rem}
+li.pass span{color:var(--ok);font-weight:700}li.todo span{color:var(--mut)}ul.tests em{font-style:normal;font-size:.75rem;color:var(--mut);margin-left:4px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>acme-billing</h1>
+<p class="muted">Trabajo actual: let customers download their invoice as a PDF from the portal</p>
+<h2>¿En qué paso estamos?</h2>
+<ol class="steps"><li><button type="button" data-step="plan" class="now" aria-pressed="true">
+<span class="num">1</span><span>Planear</span><span class="here">Estás acá</span></button></li><li><button type="button" data-step="ok" class="" aria-pressed="false">
+<span class="num">2</span><span>Tu sí</span></button></li><li><button type="button" data-step="build" class="" aria-pressed="false">
+<span class="num">3</span><span>Construir</span></button></li><li><button type="button" data-step="check" class="" aria-pressed="false">
+<span class="num">4</span><span>Revisar</span></button></li><li><button type="button" data-step="close" class="" aria-pressed="false">
+<span class="num">5</span><span>Cerrar</span></button></li><li><button type="button" data-step="deploy" class="" aria-pressed="false">
+<span class="num">6</span><span>Desplegar</span></button></li></ol><div class="explain" data-for="plan" ><b>El arquitecto.</b> El arquitecto lee el código. Escribe los tickets. Cada ticket dice qué tests va a tener.</div><div class="explain" data-for="ok" hidden><b>Vos.</b> Vos leés la lista de tickets. Decís «sí» o pedís cambios. Sin tu «sí», nadie escribe código.</div><div class="explain" data-for="build" hidden><b>El developer.</b> El developer escribe primero el test. Después escribe el código. El test tiene que pasar.</div><div class="explain" data-for="check" hidden><b>La QA.</b> La QA corre los tests y mira las pantallas. Dice APROBADO o RECHAZADO. Si rechaza, el developer corrige. Hay 3 vueltas como máximo.</div><div class="explain" data-for="close" hidden><b>El lead.</b> El lead pone el trabajo en main. Después borra la copia de trabajo.</div><div class="explain" data-for="deploy" hidden><b>El lead.</b> El lead sube main al servidor solo con tu permiso. Hace 5 pasos: actualiza, despliega, asegura, endurece y optimiza.</div>
+<p class="muted small">Tocá un paso para leer qué pasa en él.</p>
+<h2>Tickets y tests</h2>
+<div class="bar" role="group" aria-label="Qué tickets mostrar">
+<button type="button" data-filter="run" aria-pressed="false" hidden>Esta corrida (0)</button>
+<button type="button" data-filter="all" aria-pressed="true">Todos (3)</button>
+<input type="search" placeholder="Buscar un ticket o un test" aria-label="Buscar">
+</div>
+<p id="sum" data-run="0 tickets. 0 terminados. 0 de 0 tests pasan." data-all="3 tickets. 3 terminados. 4 de 4 tests pasan."></p>
+<p class="muted small">Tocá un ticket para ver qué cambia y sus tests. ✓ = el test pasa. ○ = el test falta.</p>
+
+
+
+
+<section class="group" data-status="done"><h3><span class="dot done" aria-hidden="true"></span>Terminado <span class="n"></span></h3><details class="ticket" data-run="0" data-status="done">
+<summary><span class="dot done" aria-hidden="true"></span><span class="t">[Invoices] Render an issued invoice as a PDF</span></summary>
+<p>An issued invoice can now be turned into a PDF</p><p class="ex"><b>Ejemplo:</b> you open a March invoice and the system builds the same document you send by hand today</p>
+<h4>Tests</h4><p class="muted">Este ticket no tiene lista de tests.</p>
+<p class="muted small">01-render-pdf · vueltas: 1/3</p></details>
+<details class="ticket" data-run="0" data-status="done">
+<summary><span class="dot done" aria-hidden="true"></span><span class="t">[Portal] Download your own invoice from the portal</span><span class="badge ok">4/4 tests</span></summary>
+<p>Customers download their invoice themselves, no email needed</p><p class="ex"><b>Ejemplo:</b> you open the portal, hit «Download» on an invoice and the PDF comes down</p>
+<h4>Tests</h4><ul class="tests"><li class="pass"><span aria-hidden="true">✓</span> T-01 issued_invoice_downloads_pdf — an issued invoice comes down as a PDF with the right headers <em>pasa</em></li><li class="pass"><span aria-hidden="true">✓</span> T-02 draft_invoice_not_downloadable — a draft is refused (it still changes) <em>pasa</em></li><li class="pass"><span aria-hidden="true">✓</span> T-03 unknown_invoice_404 — an id that does not exist returns 404 <em>pasa</em></li><li class="pass"><span aria-hidden="true">✓</span> T-04 other_tenant_invoice_404 — a valid session asking for another account&#39;s invoice gets 404, same body as unknown <em>pasa</em></li></ul>
+<p class="muted small">02-download-endpoint · vueltas: 2/3</p></details>
+<details class="ticket" data-run="0" data-status="done">
+<summary><span class="dot done" aria-hidden="true"></span><span class="t">[Portal] Download button on the invoice detail screen</span></summary>
+<p>The button is visible on the invoice detail screen</p>
+<h4>Tests</h4><p class="muted">Este ticket no tiene lista de tests.</p>
+<p class="muted small">03-portal-button · vueltas: 1/3</p></details></section>
+<p class="muted small">Hecho desde BOARD.md. No lo edites a mano: se vuelve a generar.</p>
+</main>
+<script>
+const $=(q)=>[...document.querySelectorAll(q)];let only=false;
+function show(){const q=document.querySelector('.bar input').value.toLowerCase();
+for(const t of $('.ticket'))t.hidden=(only&&t.dataset.run!=='1')||(q&&!t.textContent.toLowerCase().includes(q));
+for(const g of $('.group')){const n=g.querySelectorAll('.ticket:not([hidden])').length;g.hidden=!n;g.querySelector('.n').textContent='('+n+')';}
+const s=document.getElementById('sum');s.textContent=only?'Esta corrida: '+s.dataset.run:'Todo el tablero: '+s.dataset.all;}
+for(const b of $('[data-filter]'))b.onclick=()=>{only=b.dataset.filter==='run';for(const x of $('[data-filter]'))x.setAttribute('aria-pressed',x===b);show();};
+document.querySelector('.bar input').oninput=show;
+for(const b of $('[data-step]'))b.onclick=()=>{for(const x of $('[data-step]'))x.setAttribute('aria-pressed',x===b);for(const e of $('.explain'))e.hidden=e.dataset.for!==b.dataset.step;};
+show();
+</script></body></html>

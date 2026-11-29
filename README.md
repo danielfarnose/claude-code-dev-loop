@@ -636,6 +636,20 @@ them into its own installation directory.
   **type label** (`security` · `logic` · `bug` · `feature` · `cleanup` · `copy`) with a fixed color
   (security is red on every board), so the board is scannable by kind of work at a glance. Configured per project via a
   `Trello: board <id>` line in `squad.md`; without it there is no sync and the loop skips it.
+- **Board page:** `node scripts/board-html.mjs <BOARD.md>` writes `BOARD.html` next to the BOARD — one
+  self-contained page for a non-dev operator: the run's phases (the live one marked), every ticket
+  with its state, and each ticket's `T-NN` tests with ✓/○. Same parser as the Trello sync; the lead
+  regenerates it on every BOARD write and opens it at the checkpoint and at closing. Every report to
+  the human is written in the operator's own language with the ASD-STE100 (Simplified Technical
+  English) writing rules applied to it — short sentences, one idea each, active voice, no jargon
+  (`commands/run.md` «Talking to the operator»). Example: `examples/BOARD.html`.
+- **Deploy:** Claude `/squad:deploy [--dry-run]`; Codex `$squad:codex-deploy [--dry-run]`. Five steps,
+  always in this order, each one reported: **update** (no live jobs, server on the verified commit
+  with `--ff-only`) → **deploy** (the project's script, healthy) → **secure** (smoke + `launch-audit.sh`
+  headers/https/health) → **harden** (cache cleanup, disk, secret-file modes, ports, and the list only
+  the operator can close) → **optimize** (TTFB/LCP against the last measurement + one proposal). The
+  plugin knows no server: every command comes from the project's `squad.md §Deploy`; without it,
+  squad does not deploy. Never part of a run's closing — only on the operator's yes.
 
 ## Going live — `/squad:launch` in three steps
 
@@ -734,6 +748,7 @@ squad/
 │   ├── explain.md       # /squad:explain — flow/code map and optional tutor, no development run
 │   ├── patrol.md        # /squad:patrol — bug hunt → tickets → auto-fix P1
 │   ├── board.md         # /squad:board — one-way Trello mirror of the BOARD (optional)
+│   ├── deploy.md        # /squad:deploy — update → deploy → secure → harden → optimize (squad.md §Deploy)
 │   └── launch.md        # /squad:launch — go-live checklist + audit; runs @legal when no legal texts
 ├── scripts/
 │   ├── agent-or.sh            # @developer and @qa over OpenRouter (--check before the first agent)
@@ -741,6 +756,7 @@ squad/
 │   ├── legal-render.mjs       # render a legal template from legal-answers.json (--check self-test)
 │   ├── flow-explainer.mjs     # source-verified interactive map (fragment or standalone, zero deps)
 │   ├── trello-sync.mjs        # push BOARD.md → Trello (node, zero deps; --dry-run = check)
+│   ├── board-html.mjs         # BOARD.md → BOARD.html for the operator: phases, tickets, tests (zero deps)
 │   ├── trello-attach.mjs      # upload @qa evidence to the card (idempotent by name)
 │   ├── worktree.sh            # serial per-run worktree (new|review|list|merge|clean, cap 1)
 │   └── worktree-selftest.sh   # 32 assertions for worktree.sh on a throwaway repo
@@ -749,6 +765,7 @@ squad/
 │   ├── codex-explain/         # interactive workflow/code explainer and optional tutor
 │   ├── codex-patrol/          # Codex adapter for autonomous patrol
 │   ├── codex-board/           # Codex adapter for Trello sync
+│   ├── codex-deploy/          # Codex adapter for the five-step deploy
 │   ├── codex-security-audit/  # Codex entry point for the manual security role
 │   ├── recording-learnings/   # shared self-learning
 │   ├── inspect-project/       # shared onboarding
@@ -768,7 +785,7 @@ squad/
 
 ## Shipped and optional skills
 
-`codex-run`, `codex-explain`, `codex-patrol`, `codex-board` and
+`codex-run`, `codex-explain`, `codex-patrol`, `codex-board`, `codex-deploy` and
 `codex-security-audit` are the native Codex surface; their names intentionally differ from the
 Claude commands so Claude's `/squad:*` command discovery cannot be shadowed. `inspect-project` and
 `recording-learnings` are shared by both hosts.
