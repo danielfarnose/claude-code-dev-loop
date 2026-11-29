@@ -141,7 +141,7 @@ export function parseContract(md) {
   }));
 }
 
-function readContract(dir, slug) {
+export function readContract(dir, slug) {
   try {
     return parseContract(readFileSync(resolve(dir, `${slug}.md`), "utf8"));
   } catch {

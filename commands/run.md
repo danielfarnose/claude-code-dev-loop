@@ -91,6 +91,47 @@ the end. The agents do NOT touch Trello — the one dragging the cards is you, w
 sync fails, do NOT stop the run: report the error in one line and continue (the BOARD is the truth,
 Trello is the mirror).
 
+**Board page — regenerate it on EVERY BOARD write** (always, Trello or not; local and free):
+
+```
+node ${CLAUDE_PLUGIN_ROOT}/scripts/board-html.mjs <BOARD.md>
+```
+
+It writes `BOARD.html` next to the BOARD: one self-contained page for the operator with the run's
+phases (the live one marked), every ticket with its state, and each ticket's tests (`T-NN`, ✓/○)
+read from its `## Test contract` — same parser as the Trello sync, so both always agree. See
+«Talking to the operator» below for when you open it. Same rule on failure: one line, continue.
+
+## Talking to the operator — simple language + the board page
+
+Operator rule 2026-11-29: the operator is not a dev and finds it hard to follow what the squad does.
+**Everything you tell the HUMAN** — the review checkpoint, every verdict you relay, a block, the
+closing report, a deploy report (`/squad:deploy`) — follows these rules. Lead ↔ agent traffic stays
+caveman.
+
+**Language: the operator's own (the one they write to you in), with the ASD-STE100 writing rules
+applied to it.** ASD-STE100 (Simplified Technical English) is defined for English; carry its rules
+into the operator's language:
+
+- One idea per sentence. Short sentences: at most 20 words for a step, 25 for a description.
+- Active voice — who does what: «QA rejected the ticket», not «the ticket was rejected».
+- Simple, common verbs. One word = one meaning, and the same word for the same thing every time
+  (say «ticket» → never switch to «task» for the same thing).
+- Steps: one action per step, as an instruction, in order.
+- No jargon, no unexplained abbreviations. No file names, hashes, flags or test ids in the main
+  sentence — they go after it, or in the BOARD. A needed technical word is explained once, plainly.
+- Result first, then the reason. Numbers as digits, with their unit.
+
+Bad: «dp-14 REJECTED iter 2: T-03 red, reducer regression; fixed in 14ae8603, re-QA sonnet OK.»
+Good (in Spanish): «El ticket "Escenas en un renglón" quedó aprobado en la segunda vuelta. En la
+primera, la QA encontró un error: al volver atrás, una escena salía dos veces. El developer lo
+arregló.»
+
+**Every such report comes with the board page.** Regenerate `BOARD.html` right before checkpoint 1b,
+before a block report and before the closing report; open it for the operator (`open <path>` on
+macOS, or the host's preview pane) and give its path. The page is what lets them see the workflow,
+the tickets and the tests at a glance; the message is the short story of what changed.
+
 **Visual evidence — upload it to the card on EVERY verdict** (the BOARD carries text, not images):
 
 ```
@@ -435,7 +476,7 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    or an explicit human waiver):
    a. Preserve flow evidence first. Set BOARD phase `idle` (the verified queue is complete);
       `Next step: merge + clean` stays explicit until close. In the worktree, commit BOARD + tickets + flow docs/HTML by
-      explicit path: `git add <BOARD.md> <tickets> <flow-artifacts>` +
+      explicit path: `git add <BOARD.md> <BOARD.html> <tickets> <flow-artifacts>` +
       `git commit -m "chore(run): board and tickets for RUN-…"`. By explicit path, never `-A`
       (the bootstrap symlinks show up as untracked by design).
       Include the affected flow's explanation JSON/standalone HTML by explicit path and link it
@@ -455,7 +496,11 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    done** — the one number the test contract is meant to move; with the REJECTED split by
    `T-NN` vs `(beyond contract)`), learnings, flow/PM verdicts, persistent report/video links, Trello delivery
    status and card links, Google OAuth
-   coverage where applicable, and whether it merged or not.
+   coverage where applicable, and whether it merged or not. Written for the operator («Talking to
+   the operator»), with the board page opened.
+6. **Deploy is not part of closing.** Never deploy on your own. If the operator asks for it (or
+   says yes when you offer it), run `/squad:deploy` (`commands/deploy.md`): update → deploy →
+   secure → harden → optimize, with the project's commands from `squad.md §Deploy`.
    Show the interactive affected-flow map using Visualize when available, or link/open its
    standalone HTML. Pure status/resume queries do not regenerate an already accurate map.
 
