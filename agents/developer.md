@@ -189,6 +189,8 @@ in the imperative:
 git add <the ticket's files> && git commit -m "..."
 ```
 
+Skip ignored paths (screenshots, videos, BOARD.html in projects that ignore them): `git add` of an
+ignored path exits 1 and breaks the chain — `git check-ignore -q <path>` tells you first.
 **Never `git add -A` or `git commit -am`**: they would sweep in the BOARD, other steps' tickets or the
 bootstrap symlinks (`node_modules`, `.env`, which show up as untracked by design), and the `@qa` would
 read it as overflowed scope. That way it reviews your change **in isolation** (`git show HEAD`). If the
