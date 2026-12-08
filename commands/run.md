@@ -476,9 +476,11 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    or an explicit human waiver):
    a. Preserve flow evidence first. Set BOARD phase `idle` (the verified queue is complete);
       `Next step: merge + clean` stays explicit until close. In the worktree, commit BOARD + tickets + flow docs/HTML by
-      explicit path: `git add <BOARD.md> <BOARD.html> <tickets> <flow-artifacts>` +
+      explicit path: `git add <BOARD.md> <tickets> <flow-artifacts>` +
       `git commit -m "chore(run): board and tickets for RUN-…"`. By explicit path, never `-A`
-      (the bootstrap symlinks show up as untracked by design).
+      (the bootstrap symlinks show up as untracked by design). Never `git add` an ignored path:
+      it exits 1 and breaks the `&&` chain. BOARD.html, screenshots and videos go in only if the
+      project tracks them — check each with `git check-ignore -q <path> || git add <path>`.
       Include the affected flow's explanation JSON/standalone HTML by explicit path and link it
       in BOARD Notes. Keep an inline fragment in the host's permitted durable location when
       Visualize is available; reuse the same source evidence for both renderings.
