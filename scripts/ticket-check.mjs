@@ -5,7 +5,8 @@
 //   - did the commit touch a test file the contract does not list? (`Tests: +N −M`)
 //   - did it touch a forbidden zone of `.claude/squad.md`, or a file the ticket never names?
 //   - did it WRITE a file or a function over the size limit? (500 / 100 lines unless
-//     `.claude/squad.md` says `Max file lines: N` / `Max function lines: N`). Code that was
+//     `.claude/squad.md` says `Max file lines: N` / `Max function lines: N`), or a function
+//     with cyclomatic complexity over 15 (`Max complexity: N`)? Code that was
 //     already long is left alone: only new files, new functions and real growth count.
 //   - with --run: is the contract's `Run:` line green?
 // It judges nothing else. A FAIL here is a blocking reason on its own; a NOTE is for the reviewer.
@@ -70,7 +71,7 @@ const FUNC_START = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?
 
 export function limits(squadMd = "") {
   const n = (re, d) => Number(re.exec(squadMd)?.[1] ?? d);
-  return { file: n(/Max file lines:\s*`?(\d+)/i, 500), fn: n(/Max function lines:\s*`?(\d+)/i, 100) };
+  return { file: n(/Max file lines:\s*`?(\d+)/i, 500), fn: n(/Max function lines:\s*`?(\d+)/i, 100), cx: n(/Max complexity:\s*`?(\d+)/i, 15) };
 }
 
 // Functions of a JS/TS/Go source: from the declaration to the brace that closes its body,
@@ -91,7 +92,11 @@ export function functions(text) {
       }
       if ((open && depth <= 0) || (!open && j - i > 15)) break; // 15 lines with no body: a signature only
     }
-    if (open && j < lines.length) out.push({ name: m[1] ?? m[2] ?? m[3], start: i + 1, end: j + 1 });
+    if (!open || j >= lines.length) continue;
+    // Cyclomatic complexity: 1 + one per branch point (if/loop/case/catch, && and ||, ternary).
+    const code = lines.slice(i, j + 1).map(bare).join("\n");
+    const cx = 1 + (code.match(/\b(?:if|for|while|case|catch)\b|&&|\|\||(?<!\?)\?(?![.?:])/g) ?? []).length;
+    out.push({ name: m[1] ?? m[2] ?? m[3], start: i + 1, end: j + 1, cx });
   }
   return out;
 }
@@ -108,9 +113,12 @@ export function sizeFindings({ file, status, text, addedLines = [], added = 0, r
   for (const f of functions(text)) {
     const len = f.end - f.start + 1;
     const mine = addedLines.filter((l) => l >= f.start && l <= f.end).length;
-    if (len <= lim.fn || !mine) continue;
-    if (mine * 2 >= len) out.push(`${tag} function too long: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}) and this commit wrote ${mine} of them — split it into named functions`);
-    else out.push(`NOTE long function touched: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}); this commit added ${mine}`);
+    if (!mine) continue;
+    const wrote = mine * 2 >= len; // most of it is this commit's: new or rewritten
+    if (len > lim.fn && wrote) out.push(`${tag} function too long: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}) and this commit wrote ${mine} of them — split it into named functions`);
+    else if (len > lim.fn) out.push(`NOTE long function touched: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}); this commit added ${mine}`);
+    if (f.cx > lim.cx && wrote) out.push(`${tag} function too complex: ${f.name} at ${file}:${f.start} has cyclomatic complexity ${f.cx} (limit ${lim.cx}) — move branches into named functions or a lookup table`);
+    else if (f.cx > lim.cx) out.push(`NOTE complex function touched: ${f.name} at ${file}:${f.start} has cyclomatic complexity ${f.cx} (limit ${lim.cx}); this commit added ${mine} lines`);
   }
   return out;
 }

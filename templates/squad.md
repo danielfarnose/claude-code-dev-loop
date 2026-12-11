@@ -20,8 +20,9 @@ lint that checks it, wired into the §Verification gate — e.g. "logic inside, 
 (hexagonal): business code imports no database, HTTP or provider client — `npm run lint:deps`" ·
 "functions under 100 lines — eslint max-lines-per-function / golangci-lint funlen".
 Size limits for NEW code are checked by the plugin on every commit (500 lines per file, 100 per
-function; old long files take small edits, nobody refactors them unasked). To change them write
-`Max file lines: N` and/or `Max function lines: N` here. A rule with
+function, cyclomatic complexity 15 per function; old long files take small edits, nobody
+refactors them unasked). To change them write `Max file lines: N`, `Max function lines: N`
+and/or `Max complexity: N` here. A rule with
 a lint holds on every commit; a rule in prose holds only when the reviewer remembers it. -->
 
 ## Required reading before working
