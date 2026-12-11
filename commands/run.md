@@ -127,6 +127,18 @@ Good (in Spanish): «El ticket "Escenas en un renglón" quedó aprobado en la se
 primera, la QA encontró un error: al volver atrás, una escena salía dos veces. El developer lo
 arregló.»
 
+**Open every message with one line of «where we are».** Operator rule 2026-12-11: the operator
+loses the thread — a message that starts on a detail leaves them not knowing what it is about. So
+the first line of every message to the human says, in this order: the goal of the run (the
+`Task:` of the active run, in a few words) · the ticket by its TITLE · the step it is on and how
+far the queue is. Then the news. Example (in Spanish): «Objetivo: reels que nunca salgan negros.
+Ticket 2 de 4, "El reel nunca sale negro": está en QA.»
+
+**A code is never the name of a thing.** The first time a message names a ticket, a test, a
+criterion or a route, say what it is in words and put the code after it, in parentheses:
+«el test que comprueba que el reel no sale negro (T-02)», not «T-02». The operator did not read
+the ticket; the title is the only name they know.
+
 **Every such report comes with the board page.** Regenerate `BOARD.html` right before checkpoint 1b,
 before a block report and before the closing report; open it for the operator (`open <path>` on
 macOS, or the host's preview pane) and give its path. The page is what lets them see the workflow,
