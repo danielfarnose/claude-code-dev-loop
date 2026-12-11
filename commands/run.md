@@ -315,6 +315,10 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    the developer's N+1 in the pipeline below.
    **Hand each agent the worktree path** (BOARD's `Worktree:`): that's where they read, edit,
    commit and run the gate. No agent works in the main repo.
+   **Hand @developer and @qa the absolute path of `${CLAUDE_PLUGIN_ROOT}/scripts/ticket-check.mjs`
+   too**: the mechanical part of the review (contract tests present by name, test files outside
+   the contract, forbidden zones, the `Run:` line) is a script, so the @qa's turns go to logic
+   and copy. On R0, where you run the gate, run it yourself.
 
    **OpenRouter engine for @developer and @qa — attempt 1; the Agent tool is the fallback.** Within
    a session you can't mix backends per subagent, so these two run as a separate
