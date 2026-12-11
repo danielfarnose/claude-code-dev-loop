@@ -6,7 +6,7 @@
 //   - did it touch a forbidden zone of `.claude/squad.md`, or a file the ticket never names?
 //   - did it WRITE a file or a function over the size limit? (500 / 100 lines unless
 //     `.claude/squad.md` says `Max file lines: N` / `Max function lines: N`), or a function
-//     with cyclomatic complexity over 15 (`Max complexity: N`)? Code that was
+//     with cyclomatic complexity over 10 (`Max complexity: N`)? Code that was
 //     already long is left alone: only new files, new functions and real growth count.
 //   - with --run: is the contract's `Run:` line green?
 // It judges nothing else. A FAIL here is a blocking reason on its own; a NOTE is for the reviewer.
@@ -71,7 +71,7 @@ const FUNC_START = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?
 
 export function limits(squadMd = "") {
   const n = (re, d) => Number(re.exec(squadMd)?.[1] ?? d);
-  return { file: n(/Max file lines:\s*`?(\d+)/i, 500), fn: n(/Max function lines:\s*`?(\d+)/i, 100), cx: n(/Max complexity:\s*`?(\d+)/i, 15) };
+  return { file: n(/Max file lines:\s*`?(\d+)/i, 500), fn: n(/Max function lines:\s*`?(\d+)/i, 100), cx: n(/Max complexity:\s*`?(\d+)/i, 10) };
 }
 
 // Functions of a JS/TS/Go source: from the declaration to the brace that closes its body,

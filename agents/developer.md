@@ -132,7 +132,7 @@ graph is a snapshot of the main repo: confirm in the real code before citing a l
   Applies to what your diff **creates or rewrites**; vendored/generated (e.g. shadcn's
   `components/ui`) stays as it is.
   **Files too, and only for what you write.** A new file stays under 500 lines, a new
-  function under 100 lines and under 15 of cyclomatic complexity — branches that pile up go into
+  function under 100 lines and cyclomatic complexity of 10 or less — branches that pile up go into
   named functions or a lookup table (a project may set `Max file lines:` / `Max function lines:`
   / `Max complexity:` in `squad.md`);
   the plugin's `scripts/ticket-check.mjs` fails the commit otherwise. Code that was already long

@@ -94,13 +94,13 @@ test("complexity counts branch points, not optional chaining, nullish or typed o
   assert.equal(cx("  switch (a) { case 1: break; case 2: break; default: }\n  try { g(); } catch (e) { while (h()) {} }"), 5);
   const branchy = `function tangled(a) {\n${Array.from({ length: 20 }, (_, i) => `  if (a === ${i}) return ${i};`).join("\n")}\n}\n`;
   const all = Array.from({ length: 22 }, (_, i) => i + 1);
-  assert.match(sizeFindings({ file: "src/c.ts", status: "A", text: branchy, addedLines: all })[0], /^FAIL function too complex: tangled at src\/c\.ts:1 has cyclomatic complexity 21 \(limit 15\)/);
+  assert.match(sizeFindings({ file: "src/c.ts", status: "A", text: branchy, addedLines: all })[0], /^FAIL function too complex: tangled at src\/c\.ts:1 has cyclomatic complexity 21 \(limit 10\)/);
   assert.match(sizeFindings({ file: "src/c.ts", status: "M", text: branchy, addedLines: [3] })[0], /^NOTE complex function touched: tangled/); // old tangle, small edit
 });
 
 test("limits default to 500 and 100 and the project contract can change them", () => {
-  assert.deepEqual(limits(""), { file: 500, fn: 100, cx: 15 });
-  assert.deepEqual(limits("## Quality bar\n- Max file lines: 300 · Max function lines: `60` · Max complexity: 10\n"), { file: 300, fn: 60, cx: 10 });
+  assert.deepEqual(limits(""), { file: 500, fn: 100, cx: 10 });
+  assert.deepEqual(limits("## Quality bar\n- Max file lines: 300 · Max function lines: `60` · Max complexity: 8\n"), { file: 300, fn: 60, cx: 8 });
 });
 
 test("new code is held to the limits; code that was already long takes small edits", () => {

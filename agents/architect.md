@@ -113,7 +113,7 @@ Always analyze the real code before planning. Always think like the product's en
   top-level func/method, not long closures). The value-function or the giant one stays invisible to
   the graph (false `callers: []`, responses that blow up by size) and untestable on its own.
   **Files too, and only for what the plan adds.** A new file stays under 500 lines, a new
-  function under 100 lines and under 15 of cyclomatic complexity — branches that pile up go into
+  function under 100 lines and cyclomatic complexity of 10 or less — branches that pile up go into
   named functions or a lookup table (a project may set `Max file lines:` / `Max function lines:`
   / `Max complexity:` in `squad.md`);
   the plugin's `scripts/ticket-check.mjs` fails the commit otherwise. Code that was already long
