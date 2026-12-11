@@ -217,7 +217,10 @@ In `Technical notes` goes: real files to touch · command from `squad.md §Verif
 (the lead copies it to the BOARD and it becomes the card's colored tag in Trello) · assumptions if
 you assumed something ambiguous · risks or dependencies between steps. If it's a bug, add `Reproduce:` (1-3 steps) and `Actual:` / `Expected:`.
 
-Return the ticket path(s) **in execution order** and a 3-line summary.
+Return the ticket path(s) **in execution order**, the queue table the lead shows at the review
+checkpoint — one row per ticket: `# · ticket · what it does in one line · chain/gate · tests ·
+AC-NN` — and a 3-line summary. The lead builds the checkpoint from that table without opening the
+tickets, so each row has to stand on its own.
 
 **Chain (deferred QA) — group by default.** Tickets that share an area (same screen, same
 module, same SQL object) or have a REAL dependency ("requires NN") go in ONE chain of 3-5:

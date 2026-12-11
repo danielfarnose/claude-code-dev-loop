@@ -32,7 +32,7 @@ BOARD and tickets travel with the code and get merged together at closing. If it
 - Flow review: pending | passed | blocked | n/a · Commit: <tested SHA> · Evidence: <persistent paths>
 - PM review: pending | approved | changes-requested | n/a · Commit: <reviewed SHA> · Decision: <human response>
 - Trello evidence: pending | uploaded | blocked | n/a · Commit: <reviewed SHA> · Cards: <links + filenames in ticket Notes>
-- Handover: n/a | <absolute path of the handover note> (§Resilience, context ≥40%)
+- Handover: n/a | <absolute path of the handover note> (§Resilience, context ≥250k or ≥40%)
 
 ## Tickets
 | Ticket | Title | Theme | Prio | Status | Iter | Commit | Notes |
@@ -414,8 +414,15 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
       costs as much as a new one — measured twice: a two-string fix cost 228k tokens (more than a
       complete developer, 115k), and an amendment over the code the agent itself had just
       written —the case where the context IS used— cost **333k, more than its original commit
-      (250k)**. There is no practical exception: hand the new one the ticket, `git show <hash>` and the
-      @qa's reasons, which is all it needs.
+      (250k)**. Hand the new one the ticket, `git show <hash>` and the @qa's reasons, which is all
+      it needs.
+      **Small fix → you make it, no developer** (operator rule 2026-10-06: a developer for a
+      two-line fix cost 342k tokens and ~12 minutes). Only when all three hold: the fix is ~10
+      lines or less · the @qa already gave the cause with file and line, so you open that file
+      and nothing else · a short re-QA follows (the fix commit's diff + the gate) — you never
+      approve your own fix. Commit it as `fix(<ticket>): …` by explicit path, note
+      `engine: lead fix` in the BOARD, iteration +1 as usual. If any of the three is missing, or
+      the fix grows while you write it, stop and launch the new developer.
       **If the developer is in flight with N+1, do NOT interrupt it:** note the REJECTED in the
       BOARD and dispatch it when it delivers. Its commit will no longer be HEAD, so the amendment goes in
       ONE new commit `fix(<ticket>): …` — the same rule that already governs the rejection of a chain
@@ -553,8 +560,21 @@ whether work was left unmerged. Do NOT modify anything.
   **Second failure at the same gate → attack the premise first.** Two fixes that died the same
   way usually share an assumption. Tell the next agent to state that assumption in one sentence
   and drop it BEFORE proposing a third fix; a third patch on the same premise is not an attempt.
-- **Lead context ≥ ~40% → hand the run to a new session; don't keep going here** (operator rule
-  2026-10-22). A long run (many tickets, dozens of verdicts) fills the lead's context and it starts
+- **The lead's context is the run's biggest cost — read only what a decision needs.** The whole
+  context is re-read on every turn, and the largest thing that enters it is the lead's own file
+  reads (measured over 17 runs, 2026-11-27 → 12-09: 315k tokens per turn on average; product code
+  first, then tickets, BOARD and `squad.md`).
+  - Product code: read it for an R0 change, for a small fix you make yourself (step 2c) or to
+    settle a claim two agents disagree on. To
+    understand an area, ask the @architect (or an Explore agent) and keep its conclusion, not the files.
+  - Tickets: build checkpoint 1b from the queue table the @architect returns. Open a ticket to
+    change it, or when a verdict points at one of its lines.
+  - BOARD: you wrote it. Re-read the `Active run` block and this run's rows, not the file.
+  - `squad.md` and the project's docs: by section (Grep `^#`, Read with offset/limit), as the agents do.
+- **Lead context ≥ ~250k tokens, or ≥ ~40% of the window if that comes first → hand the run to a
+  new session; don't keep going here** (operator rule 2026-10-22; the absolute number added
+  2026-12-11: on a 1M window 40% is 400k, and a session starts at ~120k before any work). A long
+  run (many tickets, dozens of verdicts) fills the lead's context and it starts
   forgetting rules and decisions. Subagents don't count (they have their own context): it's for the
   lead. Check it at every verdict. Crossed → stop launching and:
   1. BOARD up to date: Active run, the exact `Next step:`, and every agent in flight with its
