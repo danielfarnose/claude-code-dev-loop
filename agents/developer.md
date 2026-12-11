@@ -131,6 +131,11 @@ graph is a snapshot of the main repo: confirm in the real code before citing a l
   `callers: []`) and the giant one blows up responses on size — and neither gets tested on its own.
   Applies to what your diff **creates or rewrites**; vendored/generated (e.g. shadcn's
   `components/ui`) stays as it is.
+  **Files too, and only for what you write.** A new file stays under 500 lines and a new
+  function under 100 (a project may set `Max file lines:` / `Max function lines:` in `squad.md`);
+  the plugin's `scripts/ticket-check.mjs` fails the commit otherwise. Code that was already long
+  is left as it works: it takes small edits, a new block of logic goes in its own file imported
+  from the old one, and nobody refactors it to meet the limit unless the task asks for a refactor.
 - Respect the stack, the quality bar and the existing patterns (look at how the thing next door is
   done and follow it).
 - **Docs your change leaves obsolete:** if you added a module, changed commands, stack, folder

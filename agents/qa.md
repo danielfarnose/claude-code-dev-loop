@@ -169,6 +169,10 @@ skips verification for being «small». What changes is **which instrument**, ne
   vendored/generated exempt; editing 3 lines inside an old big function does NOT trigger it.)
   A value-function with logic (`const foo = () => {}`, long inline callback) or a giant function
   stay outside the code graph and with no unit test possible → reason for rejection.
+  **File and function size come from the script** (`file too long` / `function too long`): a
+  `FAIL` is a rejection reason as it stands. They bind what the commit wrote. Never ask for a
+  refactor of code that was already long, and treat a refactor the ticket did not ask for as
+  scope overflow — it is how a working app gets broken.
 - Is there dead code left, a real TODO/FIXME, or a deleted test that is not under the ticket's
   `Remove:` (or reported by the developer as pinning the old implementation)?
 - **Did the change leave docs lying?** New module, commands, stack, folder structure, contracts or

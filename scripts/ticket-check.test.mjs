@@ -1,7 +1,7 @@
 // node --test scripts/ticket-check.test.mjs   (native runner, no deps)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseContract, forbiddenZones, inZone, check } from "./ticket-check.mjs";
+import { parseContract, forbiddenZones, inZone, check, limits, functions, sizeFindings } from "./ticket-check.mjs";
 
 const ticket = `# [Reel] x
 ## Test contract
@@ -77,4 +77,38 @@ test("a forbidden file the ticket names is a note, and a ticket without T-NN fai
   assert.equal(sibling.failed, false);
   assert.ok(sibling.out.some((l) => /^NOTE forbidden zone the ticket works in: brands\/midas\/README\.md/.test(l)));
   assert.equal(check({ ticketMd: "# x\n", changed: [], ...world }).failed, true);
+});
+
+const body = (n) => Array.from({ length: n }, (_, i) => `  x += ${i}; // } not a brace`).join("\n");
+const src = `export function small({ a,\n  b }) {\n  return "{" + a + b;\n}\n\nexport async function big(x) {\n${body(120)}\n  return x;\n}\n\nfunc (s *Srv) Handle(w http.ResponseWriter) {\n${body(3)}\n}\n\nexport const arrow = async (q) => {\n${body(2)}\n};\n`;
+
+test("functions are found by name with their real span, braces in strings and comments ignored", () => {
+  const f = Object.fromEntries(functions(src).map((x) => [x.name, x.end - x.start + 1]));
+  assert.deepEqual(f, { small: 4, big: 123, Handle: 5, arrow: 4 });
+});
+
+test("limits default to 500 and 100 and the project contract can change them", () => {
+  assert.deepEqual(limits(""), { file: 500, fn: 100 });
+  assert.deepEqual(limits("## Quality bar\n- Max file lines: 300 · Max function lines: `60`\n"), { file: 300, fn: 60 });
+});
+
+test("new code is held to the limits; code that was already long takes small edits", () => {
+  const long = `${body(600)}\n`;
+  assert.match(sizeFindings({ file: "src/a.ts", status: "A", text: long })[0], /^FAIL file too long: src\/a\.ts is new with 600 lines/);
+  assert.match(sizeFindings({ file: "src/a.ts", status: "M", text: long, added: 80, removed: 5 })[0], /^FAIL file too long:.*grows it by 75/);
+  assert.match(sizeFindings({ file: "src/a.ts", status: "M", text: long, added: 30, removed: 5 })[0], /^NOTE old long file:.*adds 25, a small edit/); // legacy takes small edits
+  assert.deepEqual(sizeFindings({ file: "src/a.ts", status: "M", text: long, added: 5, removed: 30 }), []); // shrinking an old one is fine
+  const wrote = sizeFindings({ file: "src/b.ts", status: "M", text: src, addedLines: Array.from({ length: 100 }, (_, i) => i + 7) });
+  assert.match(wrote[0], /^FAIL function too long: big at src\/b\.ts:6 is 123 lines \(limit 100\) and this commit wrote 100/);
+  const touched = sizeFindings({ file: "src/b.ts", status: "M", text: src, addedLines: [10, 11] });
+  assert.match(touched[0], /^NOTE long function touched: big/); // three lines inside an old one do not fail
+});
+
+test("generated code is exempt, a long test file is a note, and a size FAIL fails the check", () => {
+  const long = `${body(600)}\n`;
+  assert.deepEqual(sizeFindings({ file: "web/components/ui/table.tsx", status: "A", text: long }), []);
+  assert.deepEqual(sizeFindings({ file: "docs/a.md", status: "A", text: long }), []);
+  const t = sizeFindings({ file: "src/a.test.ts", status: "A", text: long });
+  assert.match(t[0], /^NOTE file too long/);
+  assert.equal(run([], { sizes: sizeFindings({ file: "src/a.ts", status: "A", text: long }) }).failed, true);
 });

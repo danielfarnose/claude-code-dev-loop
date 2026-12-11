@@ -4,6 +4,9 @@
 //   - does every T-NN of the `## Test contract` exist, by name, at the contract's path?
 //   - did the commit touch a test file the contract does not list? (`Tests: +N −M`)
 //   - did it touch a forbidden zone of `.claude/squad.md`, or a file the ticket never names?
+//   - did it WRITE a file or a function over the size limit? (500 / 100 lines unless
+//     `.claude/squad.md` says `Max file lines: N` / `Max function lines: N`). Code that was
+//     already long is left alone: only new files, new functions and real growth count.
 //   - with --run: is the contract's `Run:` line green?
 // It judges nothing else. A FAIL here is a blocking reason on its own; a NOTE is for the reviewer.
 //
@@ -54,8 +57,67 @@ export function inZone(file, zone) {
   return file === zone || file.startsWith(zone.endsWith("/") ? zone : `${zone}/`);
 }
 
+// Size limits — not a style preference: a 1,000-line file is re-read whole by every later agent
+// and a 300-line function cannot be tested on its own. They bind what a commit WRITES, never
+// what was already there: old code is not refactored to meet them unless the ticket asks, so an
+// old long file may take small edits (up to GROW net lines) and an old long function may be
+// touched. Generated and vendored code is exempt; a test file over the limit is a NOTE (the
+// contract decides where a test lives).
+const GROW = 30; // ponytail: one constant; make it a squad.md line if a project needs another
+const CODE_FILE = /\.(?:[cm]?[jt]sx?|go|py)$/;
+const GENERATED = /(^|\/)(node_modules|vendor|dist|build|generated|components\/ui)\/|\.(gen|min|d)\.[a-z]+$|\.pb\.go$/;
+const FUNC_START = /^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*([\w$]+)|^func\s+(?:\([^)]*\)\s*)?(\w+)\s*[(\[]|^\s*(?:export\s+)?const\s+([\w$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*(?::[^=]+)?=>\s*\{\s*$/;
+
+export function limits(squadMd = "") {
+  const n = (re, d) => Number(re.exec(squadMd)?.[1] ?? d);
+  return { file: n(/Max file lines:\s*`?(\d+)/i, 500), fn: n(/Max function lines:\s*`?(\d+)/i, 100) };
+}
+
+// Functions of a JS/TS/Go source: from the declaration to the brace that closes its body,
+// counting braces on lines stripped of strings and line comments. ponytail: brace count, not a
+// parser — a multi-line template literal with unbalanced braces miscounts; use the project's
+// lint (eslint max-lines-per-function, golangci-lint funlen) where that matters.
+export function functions(text) {
+  const lines = text.split("\n");
+  const bare = (l) => l.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, "").replace(/\/\/.*$/, "");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = FUNC_START.exec(lines[i]);
+    if (!m) continue;
+    let depth = 0, open = false, j = i;
+    for (; j < lines.length; j++) {
+      for (const ch of bare(lines[j])) {
+        if (ch === "{") { depth++; open = true; } else if (ch === "}") depth--;
+      }
+      if ((open && depth <= 0) || (!open && j - i > 15)) break; // 15 lines with no body: a signature only
+    }
+    if (open && j < lines.length) out.push({ name: m[1] ?? m[2] ?? m[3], start: i + 1, end: j + 1 });
+  }
+  return out;
+}
+
+// One changed file → its size findings. addedLines: line numbers this commit added (new side).
+export function sizeFindings({ file, status, text, addedLines = [], added = 0, removed = 0 }, lim = limits()) {
+  if (status === "D" || !CODE_FILE.test(file) || GENERATED.test(file)) return [];
+  const tag = TEST_FILE.test(file) ? "NOTE" : "FAIL";
+  const n = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const out = [];
+  if (n > lim.file && status === "A") out.push(`${tag} file too long: ${file} is new with ${n} lines (limit ${lim.file}) — split it by responsibility`);
+  else if (n > lim.file && added - removed > GROW) out.push(`${tag} file too long: ${file} has ${n} lines (limit ${lim.file}) and this commit grows it by ${added - removed} — a new block of logic goes in its own file, imported from this one; do not refactor the old code for it`);
+  else if (n > lim.file && added > removed) out.push(`NOTE old long file: ${file} has ${n} lines (limit ${lim.file}); this commit adds ${added - removed}, a small edit`);
+  for (const f of functions(text)) {
+    const len = f.end - f.start + 1;
+    const mine = addedLines.filter((l) => l >= f.start && l <= f.end).length;
+    if (len <= lim.fn || !mine) continue;
+    if (mine * 2 >= len) out.push(`${tag} function too long: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}) and this commit wrote ${mine} of them — split it into named functions`);
+    else out.push(`NOTE long function touched: ${f.name} at ${file}:${f.start} is ${len} lines (limit ${lim.fn}); this commit added ${mine}`);
+  }
+  return out;
+}
+
 // changed: [{status:'A'|'M'|'D'|…, file}] · added/removed: test declarations counted in the diff.
-export function check({ ticketMd, squadMd = "", changed, added = 0, removed = 0, exists, has }) {
+// sizes: lines from sizeFindings, already computed by the caller.
+export function check({ ticketMd, squadMd = "", changed, added = 0, removed = 0, sizes = [], exists, has }) {
   const { tests, run } = parseContract(ticketMd);
   const out = [];
   if (!tests.length) out.push("FAIL contract: the ticket has no T-NN lines under `## Test contract`");
@@ -86,6 +148,7 @@ export function check({ ticketMd, squadMd = "", changed, added = 0, removed = 0,
     else if (zone) out.push(`NOTE forbidden zone named by the ticket: ${file}`);
     else if (!named && !ticketMd.includes(file.split("/").pop())) out.push(`NOTE not named in the ticket: ${file}`);
   }
+  out.push(...sizes);
   return { out, run, failed: out.some((l) => l.startsWith("FAIL")) };
 }
 
@@ -110,8 +173,19 @@ function main(argv) {
   }
   const read = (p) => readFileSync(p, "utf8");
   const squad = resolve(wt, ".claude/squad.md");
+  const squadMd = existsSync(squad) ? read(squad) : "";
+  const tip = range.split("..").pop() || "HEAD";
+  const stat = new Map(git("diff", "--numstat", "--no-renames", range).trim().split("\n").filter(Boolean)
+    .map((l) => l.split("\t")).map(([a, d, f]) => [f, { added: Number(a) || 0, removed: Number(d) || 0 }]));
+  const sizes = changed.filter((c) => c.status !== "D" && CODE_FILE.test(c.file)).flatMap((c) => {
+    const addedLines = [];
+    for (const m of git("diff", "-U0", "--no-renames", range, "--", c.file).matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)) {
+      for (let k = 0; k < Number(m[2] ?? 1); k++) addedLines.push(Number(m[1]) + k);
+    }
+    return sizeFindings({ ...c, ...stat.get(c.file), text: git("show", `${tip}:${c.file}`), addedLines }, limits(squadMd));
+  });
   const r = check({
-    ticketMd: read(ticket), squadMd: existsSync(squad) ? read(squad) : "", changed, added, removed,
+    ticketMd: read(ticket), squadMd, changed, added, removed, sizes,
     exists: (p) => existsSync(resolve(wt, p)), has: (p, name) => read(resolve(wt, p)).includes(name),
   });
   console.log(r.out.join("\n"));
