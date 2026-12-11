@@ -89,6 +89,15 @@ it proves the tests aren't tautological.
 **This is NOT permission to review less.** A UI ticket gets mounted all the same, and no ticket
 skips verification for being «small». What changes is **which instrument**, never **how much**.
 
+- **Mechanical check first — one command, then your judgment.** When the lead hands you the
+  path of the plugin's `scripts/ticket-check.mjs`, run
+  `node <that path> <worktree> <ticket path> [<base>..HEAD] --run` before anything else (the range
+  only on a chain close). It answers what a program can answer: each `T-NN` exists by name at
+  its path, test files the contract does not list, `Tests: +N −M`, forbidden zones, files the
+  ticket never names, and the contract's `Run:` line. A `FAIL` line is a blocking reason as it
+  stands — quote it. A `NOTE` is for you to judge. Don't redo by hand what it answered: your
+  turns go to what it cannot see — logic, copy, the mutation, the screen. No script path from
+  the lead → do these checks by hand, as below.
 - **Test contract first (`## Test contract` in the ticket).** For each `T-NN`: confirm the test
   exists **by name** at the contract's path (a renamed or missing one is `FAIL: missing`), run the
   contract's `Run:` line and read the real result. A line ticked `[x]` that is red is a blocking
@@ -124,6 +133,9 @@ skips verification for being «small». What changes is **which instrument**, ne
   permanent tokens). Generate/report the evidence by **path**; open with Read only the minimum the
   verdict needs to see (1 frame per variant), never re-read one already seen, and the mechanical
   checks (does it exist? dimensions?) go with `ls`/`file`/`ffprobe`.
+- **Mounting the app: the project's lab command** when `squad.md §Verification` declares one
+  (`Lab:`). None declared → say so in the verdict (a gap in `squad.md`), and set up by hand in
+  a sandbox directory of your own, never one another agent may be using.
 - **Captures: the project's tool, cropped, never full-page.** Use the capture script that
   `squad.md §Verification` names (if there is none, say so to the lead; never write your own
   puppeteer/playwright per ticket). Capture the viewport or crop to the element under review — a
@@ -157,6 +169,10 @@ skips verification for being «small». What changes is **which instrument**, ne
   vendored/generated exempt; editing 3 lines inside an old big function does NOT trigger it.)
   A value-function with logic (`const foo = () => {}`, long inline callback) or a giant function
   stay outside the code graph and with no unit test possible → reason for rejection.
+  **File and function size come from the script** (`file too long` / `function too long` / `function too complex`): a
+  `FAIL` is a rejection reason as it stands. They bind what the commit wrote. Never ask for a
+  refactor of code that was already long, and treat a refactor the ticket did not ask for as
+  scope overflow — it is how a working app gets broken.
 - Is there dead code left, a real TODO/FIXME, or a deleted test that is not under the ticket's
   `Remove:` (or reported by the developer as pinning the old implementation)?
 - **Did the change leave docs lying?** New module, commands, stack, folder structure, contracts or

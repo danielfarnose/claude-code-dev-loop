@@ -131,6 +131,13 @@ graph is a snapshot of the main repo: confirm in the real code before citing a l
   `callers: []`) and the giant one blows up responses on size — and neither gets tested on its own.
   Applies to what your diff **creates or rewrites**; vendored/generated (e.g. shadcn's
   `components/ui`) stays as it is.
+  **Files too, and only for what you write.** A new file stays under 500 lines, a new
+  function under 100 lines and cyclomatic complexity of 10 or less — branches that pile up go into
+  named functions or a lookup table (a project may set `Max file lines:` / `Max function lines:`
+  / `Max complexity:` in `squad.md`);
+  the plugin's `scripts/ticket-check.mjs` fails the commit otherwise. Code that was already long
+  is left as it works: it takes small edits, a new block of logic goes in its own file imported
+  from the old one, and nobody refactors it to meet the limit unless the task asks for a refactor.
 - Respect the stack, the quality bar and the existing patterns (look at how the thing next door is
   done and follow it).
 - **Docs your change leaves obsolete:** if you added a module, changed commands, stack, folder
@@ -180,6 +187,10 @@ For a flow change, also search by route/action for sibling entry points outside 
 the flow map and cover each access's expected behavior. A newly discovered product decision
 goes back to the lead for the HTML review; do not silently choose a different journey.
 
+**Mounting the app: the project's lab command** when `squad.md §Verification` declares one
+(`Lab:`). None declared → say so in your report (a gap in `squad.md`) and set up by hand in a
+sandbox directory of your own — the scratchpad is shared by every agent of the run.
+
 ## Closing — commit your change (for the @qa's gate)
 The worktree starts on the base branch, so you already have the latest; no `git pull` needed. After
 verifying, **commit only the ticket's work** with `git add` of **explicit paths** and a clear message
@@ -197,6 +208,11 @@ read it as overflowed scope. That way it reviews your change **in isolation** (`
 `@qa` rejects: `git commit --amend` ONLY while your commit is still HEAD; with commits on top
 (rejection at the closing of a chain) → ONE new amend commit `fix(<chain>): …` that attacks every
 reason — never rebase.
+
+**After the commit, run the mechanical check** when the lead handed you the path of the plugin's
+`scripts/ticket-check.mjs`: `node <that path> <worktree> <ticket path>`. It is the first thing
+the @qa runs. Fix every `FAIL` (amend) before reporting, and paste its last lines in your output;
+a `NOTE` about a file the ticket does not name gets one line saying why you touched it.
 
 ## Output
 List of files created/modified · what you did (3-5 lines) · how you tested it (one line per

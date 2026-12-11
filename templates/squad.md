@@ -14,7 +14,16 @@ person in mind. E.g. "mobile SaaS for contractors" / "local operator dashboard".
 
 ## Quality bar
 <!-- What makes a task "done" and what is blocking. E.g. "mobile-first, iPhone Safari P0"
-or "local operator desktop, NOT mobile-first". Be explicit about what does NOT apply. -->
+or "local operator desktop, NOT mobile-first". Be explicit about what does NOT apply.
+Architecture and code-shape rules the project wants on EVERY change go here too, each with the
+lint that checks it, wired into the §Verification gate — e.g. "logic inside, world outside
+(hexagonal): business code imports no database, HTTP or provider client — `npm run lint:deps`" ·
+"functions under 100 lines — eslint max-lines-per-function / golangci-lint funlen".
+Size limits for NEW code are checked by the plugin on every commit (500 lines per file, 100 per
+function, cyclomatic complexity 10 per function; old long files take small edits, nobody
+refactors them unasked). To change them write `Max file lines: N`, `Max function lines: N`
+and/or `Max complexity: N` here. A rule with
+a lint holds on every commit; a rule in prose holds only when the reviewer remembers it. -->
 
 ## Required reading before working
 <!-- Docs the agents read after squad.md: architecture, per-domain rules, knowledge base. -->
@@ -50,6 +59,9 @@ If this section is missing, the agents use the default and carry on. -->
 ## §Verification — @qa and @developer gate
 <!-- THE exact command (or skill) that decides green/red. It is the SAME truth for developer and qa.
 Add conditional extra checks: "if it touches runtime → startup smoke", "if it touches UI → ...".
+`Lab:` ONE command that mounts the test app for an agent — its own sandbox directory, free ports,
+seeded state — when the project needs more than the gate to exercise a change. Without it every
+agent works the setup out again (measured 2026-08-03: 270 and 179 tool calls per agent).
 Ticket video: actual project command/config; Playwright records via `use.video`, not a
 `--video` CLI flag. Opt-in final WF verification and video are declared below. -->
 
@@ -77,7 +89,10 @@ Unknown setup stays unknown; ticket the missing setup. See the plugin's docs/flo
 Google OAuth coverage is separate from authenticated app flows. No UI: n/a + reason. -->
 
 ## Forbidden zones (blocking for @qa)
-<!-- Folders/files the dev squad NEVER touches + hard product rules. -->
+<!-- Folders/files the dev squad NEVER touches + hard product rules. Write each one as a
+backticked path (`dir/` matches everything under it, `path/*.md` is a glob): the plugin's
+scripts/ticket-check.mjs reads them from this section and fails a commit that touches one the
+ticket does not name. -->
 
 ## §Security
 <!-- The project's THREAT MODEL, read by @security (which STOPS if this section is missing — it
