@@ -119,6 +119,18 @@ Always analyze the real code before planning. Always think like the product's en
   the plugin's `scripts/ticket-check.mjs` fails the commit otherwise. Code that was already long
   is left as it works: it takes small edits, a new block of logic goes in its own file imported
   from the old one, and nobody refactors it to meet the limit unless the task asks for a refactor.
+- **Hexagonal layers** — when `squad.md §Quality bar` has an `Architecture: hexagonal in …` line, every
+  new file of those folders goes in one layer and the ticket gives its full path:
+  `domain` (entities and rules, no framework, no I/O) · `application` (use cases and the ports they
+  need, as interfaces) · `presentation` (HTTP handlers, screens, CLI: calls use cases) ·
+  `implementation` (database, APIs, files: implements the ports). Imports point inwards:
+  presentation → application → domain ← implementation; the pieces are wired together where the app
+  starts, outside those folders. `ticket-check.mjs` fails a commit that breaks it. Existing code is
+  not moved unless the task asks for it.
+  **SOLID, where it pays:** one reason to change per file; a new variant is a new implementation of a
+  port, not one more `if`; an implementation honours its port's whole contract; ports are small, with
+  only what the use case calls; use cases receive ports, they never build a client. A port exists
+  because it crosses a layer — never an interface "just in case".
 - The ticket's **verification criteria** use the gate that `squad.md §Verification` declares (plus
   the extra checks that apply to the task).
 - **User flows:** read the plugin's `docs/flow-review.md` (the lead supplies the path). Map

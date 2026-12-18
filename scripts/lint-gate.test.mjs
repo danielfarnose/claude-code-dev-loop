@@ -6,6 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { architecture, imports } from "./layers.mjs";
 import { commitDir, lintFindings, suppression } from "./lint-gate.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./lint-gate.mjs", import.meta.url));
@@ -53,6 +54,8 @@ test("silencing a rule needs its name and a reason", () => {
   assert.equal(ok("x() //nolint:errcheck // close on a read-only file"), true);
   assert.equal(ok("// @ts-ignore"), false);
   assert.equal(suppression("const a = 1; // plain comment"), null);
+  assert.equal(suppression('const s = "// eslint-disable";'), null); // text, not a directive
+  assert.equal(ok('const s = "a"; // eslint-disable-line'), false);
 });
 
 test("TypeScript: new errors refuse the commit, old ones and other branches do not", () => {
@@ -90,4 +93,45 @@ test("no linter configured is a note; a linter that cannot run is a failure", ()
   put(broken, "node_modules/.bin/biome", "#!/bin/sh\necho boom; exit 1\n", true);
   put(broken, "a.ts", "y\n");
   assert.match(lintFindings(broken)[0], /^FAIL biome could not run in \.:\nboom/);
+});
+
+const ARCH = "## Quality bar\n<!-- e.g. Architecture: hexagonal in `nope` -->\n- Architecture: hexagonal in `src/modules/`, `api/internal`\n- Inner layers may use: `zod`\n";
+
+test("layers are read from squad.md, never from its comments; imports keep their line", () => {
+  assert.deepEqual(architecture(ARCH), { roots: ["src/modules", "api/internal"], uses: ["zod"] });
+  assert.deepEqual(architecture("<!-- Architecture: hexagonal in `src` -->").roots, []);
+  assert.deepEqual(imports("a.ts", 'import {\n  a,\n} from "./x";\nimport "y";\nconst z = await import("z");\n'),
+    [{ line: 3, spec: "./x" }, { line: 4, spec: "y" }, { line: 5, spec: "z" }]);
+  assert.deepEqual(imports("a.go", 'package a\n\nimport "fmt"\nimport (\n\t"os"\n\n\tx "a.b/c"\n)\nvar s = "no"\n'),
+    [{ line: 3, spec: "fmt" }, { line: 5, spec: "os" }, { line: 7, spec: "a.b/c" }]);
+});
+
+test("hexagonal: imports point inwards, in TypeScript and in Go", () => {
+  const root = repo({ ".claude/squad.md": ARCH, "api/go.mod": "module acme.dev/api\n", "src/modules/old.ts": "x\n" });
+  const ts = (f, spec) => put(root, `src/modules/billing/${f}`, `import { x } from "${spec}";\n`);
+  ts("domain/ok.ts", "../../users/domain/user"); ts("domain/zod.ts", "zod"); ts("domain/path.ts", "node:path");
+  ts("application/ok.ts", "@/modules/billing/domain/ok");
+  ts("presentation/ok.tsx", "../application/ok"); ts("presentation/react.tsx", "react");
+  ts("implementation/ok.ts", "../application/ok"); ts("implementation/pg.ts", "pg");
+  ts("domain/a.test.ts", "vitest"); put(root, "app/main.ts", 'import "../src/modules/billing/implementation/pg";\n');
+  put(root, "src/modules/old.ts", "x\ny\n"); // an old file outside the layers may still be edited
+  const fails = () => lintFindings(root).filter((l) => l.startsWith("FAIL") && !l.includes("golangci"));
+  assert.deepEqual(fails(), []);
+  ts("domain/b1.ts", "../application/ok"); ts("domain/b2.ts", "pg"); ts("domain/b3.ts", "node:fs"); ts("domain/b4.ts", "@/lib/db");
+  ts("application/b5.ts", "../implementation/pg"); ts("presentation/b6.ts", "../implementation/pg"); ts("implementation/b7.ts", "../presentation/ok");
+  ts("utils/b8.ts", "x");
+  put(root, "api/internal/dominio/b9.go", 'package dominio\n\nimport (\n\t"strings"\n\t"database/sql"\n\t"acme.dev/api/internal/infraestructura"\n)\n');
+  const bad = fails();
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) assert.equal(bad.filter((l) => l.includes(`/b${n}.ts`)).length, 1, `b${n}`);
+  assert.equal(bad.filter((l) => /b9\.go:(5|6) domain/.test(l)).length, 2);
+  assert.equal(bad.length, 10);
+});
+
+test("the hook holds the size limit, and a commit cannot relax its own rules", () => {
+  const root = repo({ ".claude/squad.md": "- Max function lines: 5\n" });
+  put(root, ".claude/squad.md", "- Max function lines: 500\n");
+  put(root, "a.ts", `function f() {\n${"  x();\n".repeat(9)}}\n`);
+  const r = hook(root, "git add . && git commit -m x");
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /function too long: f at a\.ts:1 is 11 lines \(limit 5\)/);
 });

@@ -173,6 +173,11 @@ skips verification for being «small». What changes is **which instrument**, ne
   `FAIL` is a rejection reason as it stands. They bind what the commit wrote. Never ask for a
   refactor of code that was already long, and treat a refactor the ticket did not ask for as
   scope overflow — it is how a working app gets broken.
+- **Layers come from the script** (`layer broken` / `outside the layers`: a `FAIL` rejects). SOLID is
+  yours to judge, in projects with an `Architecture:` line and only on what the commit wrote: business
+  rules sitting in presentation or implementation, a use case that builds its own client, a port with
+  methods nobody calls, a file with two unrelated reasons to change. Name the file and the move that
+  fixes it; "not SOLID enough" is not a reason.
 - **Lint comes from the script too.** A `lint` / `golangci-lint` / `biome` / `eslint` `FAIL` is a
   rejection reason as it stands. A `NOTE lint silenced` is yours to judge: a reason that does not
   hold is REJECTED.

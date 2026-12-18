@@ -1,7 +1,8 @@
 // node --test scripts/ticket-check.test.mjs   (native runner, no deps)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseContract, forbiddenZones, inZone, check, limits, functions, sizeFindings } from "./ticket-check.mjs";
+import { parseContract, forbiddenZones, inZone, check } from "./ticket-check.mjs";
+import { limits, functions, sizeFindings } from "./code-size.mjs";
 
 const ticket = `# [Reel] x
 ## Test contract
@@ -122,4 +123,16 @@ test("generated code is exempt, a long test file is a note, and a size FAIL fail
   const t = sizeFindings({ file: "src/a.test.ts", status: "A", text: long });
   assert.match(t[0], /^NOTE file too long/);
   assert.equal(run([], { sizes: sizeFindings({ file: "src/a.ts", status: "A", text: long }) }).failed, true);
+});
+
+test("methods and arrows with long parameter lists are measured too", () => {
+  const src = `class A {\n  private async save(a: string): Promise<void> {\n${body(120)}\n  }\n  get(): number {\n    if (x) {\n    }\n    return 1;\n  }\n}\nexport const View = ({\n  a,\n}: Props) => {\n${body(110)}\n};\nconst sum = (\n  a + b\n);\n`;
+  assert.deepEqual(functions(src).map((f) => [f.name, f.end - f.start + 1]), [["save", 122], ["get", 5], ["View", 114]]);
+});
+
+test("a function this commit pushes over the limit fails; one already over does not", () => {
+  const fn = (n) => `function f() {\n${body(n)}\n}\n`;
+  const edit = (from, to) => sizeFindings({ file: "a.ts", status: "M", text: fn(to), before: fn(from), addedLines: Array.from({ length: to - from }, (_, i) => i + 5) })[0];
+  assert.match(edit(90, 110), /^FAIL function too long: f at a\.ts:1 grew to 112 lines/);
+  assert.match(edit(110, 115), /^NOTE long function touched/);
 });

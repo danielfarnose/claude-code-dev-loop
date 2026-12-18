@@ -616,6 +616,33 @@ A hook can be missed (not trusted, or a commit path inside a shell variable), so
 `scripts/ticket-check.mjs` lints the commit again and the QA rejects it. See what a repo needs:
 `node scripts/lint-gate.mjs --check <repo>`.
 
+### Function size and hexagonal layers
+
+The same hook and the same QA check hold the shape of new code:
+
+- **Functions up to 100 lines**, files up to 500, complexity up to 10. Always on. A function that a
+  commit pushes over the limit fails too; one that was already over may take small edits.
+- **Hexagonal layers**, on when the project's `squad.md` declares the folders:
+
+```markdown
+- Architecture: hexagonal in `src/modules`, `api/internal`
+- Inner layers may use: `zod`
+```
+
+| Folder | Holds | May import |
+|---|---|---|
+| `domain` | entities and rules | `domain` |
+| `application` | use cases and ports | `domain` |
+| `presentation` | HTTP handlers, screens, CLI | `application`, `domain` |
+| `implementation` | database, external APIs, files | `application`, `domain` |
+
+`domain` and `application` also refuse packages not on the second line, and I/O from the standard
+library. `infrastructure` and the Spanish names (`dominio`, `aplicacion`, `presentacion`,
+`infraestructura`) work as well. Leave out the folder that wires the app: `main.go`, Next's `app/`.
+
+SOLID has no linter. The layers enforce dependency inversion; the architect plans for the rest and
+the QA judges it on the code each commit wrote.
+
 ### Optional credentials
 
 Core development runs without them: Trello sync is skipped and Claude's developer/QA roles use their
@@ -778,6 +805,8 @@ squad/
 │   └── hooks.json             # lint gate on git commit, read by Claude Code and Codex
 ├── scripts/
 │   ├── lint-gate.mjs          # golangci-lint · Biome · ESLint on the new lines of a commit
+│   ├── code-size.mjs          # file, function and complexity limits for new code
+│   ├── layers.mjs             # hexagonal layers: folders and import direction (TypeScript, Go)
 │   ├── agent-or.sh            # @developer and @qa over OpenRouter (--check before the first agent)
 │   ├── launch-audit.sh        # ~10 s curl audit of a live domain (headers, robots, 404, meta, OG, favicon, weight)
 │   ├── legal-render.mjs       # render a legal template from legal-answers.json (--check self-test)

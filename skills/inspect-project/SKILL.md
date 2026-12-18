@@ -47,6 +47,11 @@ confirmation** before writing it.
    whether there's knowledge (`.claude/knowledge/`), whether there's backlog/roadmap for `§PM`.
 7. **Git**: current branch and real policy (`git log` of the main branch: are there merges of feature
    branches or direct commits?). Don't propose a policy the repo doesn't use.
+   **Architecture:** write `- Architecture: hexagonal in …` in `§Quality bar` when the repo already has
+   layer folders (domain/application/presentation/implementation, or infrastructure and the Spanish
+   names), or when it is a new project (the operator's default: those four folders). An existing repo
+   without layers → propose it as a question, with the folder new modules would go in; never turn
+   it on by yourself.
 8. **Run read-only commands only** (`git log`, `ls`, `cat` of manifests). Never install, migrate,
    build or run tests: it can have side effects and it's not your job.
 9. **Resolve the template:** in Claude Code use `${CLAUDE_PLUGIN_ROOT}/templates/squad.md`; in
