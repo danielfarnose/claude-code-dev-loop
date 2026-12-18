@@ -144,6 +144,13 @@ graph is a snapshot of the main repo: confirm in the real code before citing a l
   structure, contracts or integrations, update `squad.md` and the `§Required reading` docs that are
   now lying — in the same commit. A trivial change does not touch docs.
 
+- **The linter decides, and you do not argue with it by silencing it.** On a `squad/*` branch a
+  `git commit` with lint errors in the lines you wrote is refused (Go: golangci-lint; TypeScript:
+  the project's Biome or ESLint), and `scripts/ticket-check.mjs` checks the commit again. Fix the
+  code. No linter-config change the ticket does not name. A true false positive carries the rule
+  and the reason on the line, and the @qa judges it. `linter missing` → you cannot fix that: stop
+  and report it to the lead.
+
 ## Mandatory verification (run it, do not assume)
 Before committing, the **hard gate** is the command from `squad.md §Verification` — it is the SAME
 truth the `@qa` runs; deliver only on green. If something fails, fix the root cause before delivering.

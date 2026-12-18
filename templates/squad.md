@@ -23,7 +23,8 @@ Size limits for NEW code are checked by the plugin on every commit (500 lines pe
 function, cyclomatic complexity 10 per function; old long files take small edits, nobody
 refactors them unasked). To change them write `Max file lines: N`, `Max function lines: N`
 and/or `Max complexity: N` here. A rule with
-a lint holds on every commit; a rule in prose holds only when the reviewer remembers it. -->
+a lint holds on every commit (the plugin runs the project's linter on the new lines of each commit:
+golangci-lint for Go, Biome or ESLint for TypeScript — turn the rules on in the linter's config); a rule in prose holds only when the reviewer remembers it. -->
 
 ## Required reading before working
 <!-- Docs the agents read after squad.md: architecture, per-domain rules, knowledge base. -->

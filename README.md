@@ -592,6 +592,30 @@ codex plugin remove squad@squad
 codex plugin add squad@squad
 ```
 
+### Lint gate — Go and TypeScript, Claude Code and Codex
+
+One `hooks/hooks.json` serves both hosts. Before a `git commit` on a `squad/*` branch it looks at the
+changed files, picks the linter for each, and refuses the commit if the **new lines** have errors.
+Old code and your own branches are left alone.
+
+| Changed files | Linter | Where it comes from |
+|---|---|---|
+| `.go` under a `go.mod` | golangci-lint | your PATH (`brew install golangci-lint`); rules in `.golangci.yml`, or its defaults |
+| `.ts` `.tsx` `.js` … under a `biome.json` | Biome | the project's `node_modules` |
+| `.ts` `.tsx` `.js` … under an ESLint config | ESLint | the project's `node_modules` |
+
+With both configs in one folder, Biome is used. A linter that is configured but not installed refuses
+the commit; JS/TS with no linter configured is only a note. Silencing a rule needs its name and a
+reason, and changing the linter config fails unless the ticket names that file.
+
+- **Claude Code:** nothing to configure; the hook is active once the plugin is updated.
+- **Codex:** update the plugin, open `codex`, run `/hooks` and trust squad's hook. Codex ignores a
+  plugin hook until you do, and asks again when its definition changes.
+
+A hook can be missed (not trusted, or a commit path inside a shell variable), so
+`scripts/ticket-check.mjs` lints the commit again and the QA rejects it. See what a repo needs:
+`node scripts/lint-gate.mjs --check <repo>`.
+
 ### Optional credentials
 
 Core development runs without them: Trello sync is skipped and Claude's developer/QA roles use their
@@ -750,7 +774,10 @@ squad/
 │   ├── board.md         # /squad:board — one-way Trello mirror of the BOARD (optional)
 │   ├── deploy.md        # /squad:deploy — update → deploy → secure → harden → optimize (squad.md §Deploy)
 │   └── launch.md        # /squad:launch — go-live checklist + audit; runs @legal when no legal texts
+├── hooks/
+│   └── hooks.json             # lint gate on git commit, read by Claude Code and Codex
 ├── scripts/
+│   ├── lint-gate.mjs          # golangci-lint · Biome · ESLint on the new lines of a commit
 │   ├── agent-or.sh            # @developer and @qa over OpenRouter (--check before the first agent)
 │   ├── launch-audit.sh        # ~10 s curl audit of a live domain (headers, robots, 404, meta, OG, favicon, weight)
 │   ├── legal-render.mjs       # render a legal template from legal-answers.json (--check self-test)

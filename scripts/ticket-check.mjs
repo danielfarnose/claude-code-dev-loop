@@ -8,6 +8,8 @@
 //     `.claude/squad.md` says `Max file lines: N` / `Max function lines: N`), or a function
 //     with cyclomatic complexity over 10 (`Max complexity: N`)? Code that was
 //     already long is left alone: only new files, new functions and real growth count.
+//   - does the linter find errors in the lines it wrote (lint-gate.mjs), or did it change the
+//     linter's config without the ticket naming that file?
 //   - with --run: is the contract's `Run:` line green?
 // It judges nothing else. A FAIL here is a blocking reason on its own; a NOTE is for the reviewer.
 //
@@ -18,6 +20,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LINT_CONFIG, lintFindings } from "./lint-gate.mjs";
 
 const TEST_FILE = /(\.test\.|\.spec\.|_test\.go$|(^|\/)__tests__\/|(^|\/)tests?\/)/;
 const TEST_DECL = /^\s*(?:(?:it|test)(?:\.each\b[^(]*)?\s*\(|func Test\w*\s*\(|def test_\w+\s*\()/;
@@ -150,6 +153,7 @@ export function check({ ticketMd, squadMd = "", changed, added = 0, removed = 0,
   for (const { file } of changed) {
     const named = ticketMd.includes(file);
     const zone = zones.find((z) => inZone(file, z));
+    if (LINT_CONFIG.test(file) && !named) out.push(`FAIL linter config changed: ${file} and the ticket does not name it`);
     // The ticket may open a zone on purpose: a sibling file in a zone it already names is a note.
     if (zone && !named && ticketMd.includes(zone.split("*")[0])) out.push(`NOTE forbidden zone the ticket works in: ${file} (${zone}) — not named itself`);
     else if (zone && !named) out.push(`FAIL forbidden zone: ${file} (${zone}) and the ticket does not name it`);
@@ -192,6 +196,7 @@ function main(argv) {
     }
     return sizeFindings({ ...c, ...stat.get(c.file), text: git("show", `${tip}:${c.file}`), addedLines }, limits(squadMd));
   });
+  sizes.push(...lintFindings(wt, range.split("..")[0]));
   const r = check({
     ticketMd: read(ticket), squadMd, changed, added, removed, sizes,
     exists: (p) => existsSync(resolve(wt, p)), has: (p, name) => read(resolve(wt, p)).includes(name),

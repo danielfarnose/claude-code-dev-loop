@@ -173,6 +173,9 @@ skips verification for being «small». What changes is **which instrument**, ne
   `FAIL` is a rejection reason as it stands. They bind what the commit wrote. Never ask for a
   refactor of code that was already long, and treat a refactor the ticket did not ask for as
   scope overflow — it is how a working app gets broken.
+- **Lint comes from the script too.** A `lint` / `golangci-lint` / `biome` / `eslint` `FAIL` is a
+  rejection reason as it stands. A `NOTE lint silenced` is yours to judge: a reason that does not
+  hold is REJECTED.
 - Is there dead code left, a real TODO/FIXME, or a deleted test that is not under the ticket's
   `Remove:` (or reported by the developer as pinning the old implementation)?
 - **Did the change leave docs lying?** New module, commands, stack, folder structure, contracts or
