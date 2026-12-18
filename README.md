@@ -592,6 +592,57 @@ codex plugin remove squad@squad
 codex plugin add squad@squad
 ```
 
+### Lint gate — Go and TypeScript, Claude Code and Codex
+
+One `hooks/hooks.json` serves both hosts. Before a `git commit` on a `squad/*` branch it looks at the
+changed files, picks the linter for each, and refuses the commit if the **new lines** have errors.
+Old code and your own branches are left alone.
+
+| Changed files | Linter | Where it comes from |
+|---|---|---|
+| `.go` under a `go.mod` | golangci-lint | your PATH (`brew install golangci-lint`); rules in `.golangci.yml`, or its defaults |
+| `.ts` `.tsx` `.js` … under a `biome.json` | Biome | the project's `node_modules` |
+| `.ts` `.tsx` `.js` … under an ESLint config | ESLint | the project's `node_modules` |
+
+With both configs in one folder, Biome is used. A linter that is configured but not installed refuses
+the commit; JS/TS with no linter configured is only a note. Silencing a rule needs its name and a
+reason, and changing the linter config fails unless the ticket names that file.
+
+- **Claude Code:** nothing to configure; the hook is active once the plugin is updated.
+- **Codex:** update the plugin, open `codex`, run `/hooks` and trust squad's hook. Codex ignores a
+  plugin hook until you do, and asks again when its definition changes.
+
+A hook can be missed (not trusted, or a commit path inside a shell variable), so
+`scripts/ticket-check.mjs` lints the commit again and the QA rejects it. See what a repo needs:
+`node scripts/lint-gate.mjs --check <repo>`.
+
+### Function size and hexagonal layers
+
+The same hook and the same QA check hold the shape of new code:
+
+- **Functions up to 100 lines**, files up to 500, complexity up to 10. Always on. A function that a
+  commit pushes over the limit fails too; one that was already over may take small edits.
+- **Hexagonal layers**, on when the project's `squad.md` declares the folders:
+
+```markdown
+- Architecture: hexagonal in `src/modules`, `api/internal`
+- Inner layers may use: `zod`
+```
+
+| Folder | Holds | May import |
+|---|---|---|
+| `domain` | entities and rules | `domain` |
+| `application` | use cases and ports | `domain` |
+| `presentation` | HTTP handlers, screens, CLI | `application`, `domain` |
+| `implementation` | database, external APIs, files | `application`, `domain` |
+
+`domain` and `application` also refuse packages not on the second line, and I/O from the standard
+library. `infrastructure` and the Spanish names (`dominio`, `aplicacion`, `presentacion`,
+`infraestructura`) work as well. Leave out the folder that wires the app: `main.go`, Next's `app/`.
+
+SOLID has no linter. The layers enforce dependency inversion; the architect plans for the rest and
+the QA judges it on the code each commit wrote.
+
 ### Optional credentials
 
 Core development runs without them: Trello sync is skipped and Claude's developer/QA roles use their
@@ -750,7 +801,12 @@ squad/
 │   ├── board.md         # /squad:board — one-way Trello mirror of the BOARD (optional)
 │   ├── deploy.md        # /squad:deploy — update → deploy → secure → harden → optimize (squad.md §Deploy)
 │   └── launch.md        # /squad:launch — go-live checklist + audit; runs @legal when no legal texts
+├── hooks/
+│   └── hooks.json             # lint gate on git commit, read by Claude Code and Codex
 ├── scripts/
+│   ├── lint-gate.mjs          # golangci-lint · Biome · ESLint on the new lines of a commit
+│   ├── code-size.mjs          # file, function and complexity limits for new code
+│   ├── layers.mjs             # hexagonal layers: folders and import direction (TypeScript, Go)
 │   ├── agent-or.sh            # @developer and @qa over OpenRouter (--check before the first agent)
 │   ├── launch-audit.sh        # ~10 s curl audit of a live domain (headers, robots, 404, meta, OG, favicon, weight)
 │   ├── legal-render.mjs       # render a legal template from legal-answers.json (--check self-test)

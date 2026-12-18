@@ -22,8 +22,15 @@ lint that checks it, wired into the §Verification gate — e.g. "logic inside, 
 Size limits for NEW code are checked by the plugin on every commit (500 lines per file, 100 per
 function, cyclomatic complexity 10 per function; old long files take small edits, nobody
 refactors them unasked). To change them write `Max file lines: N`, `Max function lines: N`
-and/or `Max complexity: N` here. A rule with
-a lint holds on every commit; a rule in prose holds only when the reviewer remembers it. -->
+and/or `Max complexity: N` here.
+Hexagonal architecture: write the two lines below OUTSIDE this comment, with the real folders. Every
+new file there must live in domain, application, presentation or implementation, and imports must
+point inwards (presentation → application → domain ← implementation). Leave out the folder that wires
+the app (main.go, Next's `app/`). Without the first line nothing is checked.
+  - Architecture: hexagonal in `src/modules`, `api/internal`
+  - Inner layers may use: `zod`          (packages allowed in domain and application; optional)
+A rule with a lint holds on every commit (the plugin runs the project's linter on the new lines of each commit:
+golangci-lint for Go, Biome or ESLint for TypeScript — turn the rules on in the linter's config); a rule in prose holds only when the reviewer remembers it. -->
 
 ## Required reading before working
 <!-- Docs the agents read after squad.md: architecture, per-domain rules, knowledge base. -->

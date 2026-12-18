@@ -1,0 +1,17 @@
+{
+  "description": "Lint gate: on squad/* branches a git commit with lint errors in its new code is refused (Go: golangci-lint, TypeScript: Biome or ESLint).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/lint-gate.mjs\" --hook",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -144,6 +144,19 @@ graph is a snapshot of the main repo: confirm in the real code before citing a l
   structure, contracts or integrations, update `squad.md` and the `§Required reading` docs that are
   now lying — in the same commit. A trivial change does not touch docs.
 
+- **Hexagonal layers and SOLID** — when `squad.md §Quality bar` has an `Architecture: hexagonal in …`
+  line: new files go under `domain`, `application`, `presentation` or `implementation` (the names the
+  project already uses count), imports point inwards (presentation → application → domain ←
+  implementation), and a use case receives its ports as parameters, it never builds a client. One
+  reason to change per file, small ports, no interface that does not cross a layer. `layer broken` →
+  move the code or add the port; never move the folder out of the check.
+- **The linter decides, and you do not argue with it by silencing it.** On a `squad/*` branch a
+  `git commit` with lint errors, a function over the limit or a broken layer in what you wrote is refused (Go: golangci-lint; TypeScript:
+  the project's Biome or ESLint), and `scripts/ticket-check.mjs` checks the commit again. Fix the
+  code. No linter-config change the ticket does not name. A true false positive carries the rule
+  and the reason on the line, and the @qa judges it. `linter missing` → you cannot fix that: stop
+  and report it to the lead.
+
 ## Mandatory verification (run it, do not assume)
 Before committing, the **hard gate** is the command from `squad.md §Verification` — it is the SAME
 truth the `@qa` runs; deliver only on green. If something fails, fix the root cause before delivering.

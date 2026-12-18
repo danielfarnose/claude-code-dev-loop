@@ -179,6 +179,9 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    repo may be dirty: the worktree comes off what is *committed*, so it isn't affected (the script
    warns anyway, because dirtiness can indeed block the closing merge).
    BOARD: Active run = task, `Worktree:`, `Base:`, phase `planning`.
+   **Linters, once per run:** `node ${CLAUDE_PLUGIN_ROOT}/scripts/lint-gate.mjs --check <worktree>`.
+   `FAIL linter missing` → STOP and give the operator the install command it prints: every commit of
+   the run would be refused. `NOTE no linter` → tell the operator in one line and carry on.
 
 0b. **Routing — decide which agents run, BEFORE launching any.** Extract the signals from the
    task, **print them**, and apply the table **in strict order: the first one that matches wins**.

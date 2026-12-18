@@ -26,6 +26,7 @@ Act as the lead. Codex subagents never orchestrate one another.
 | Claude model names or overrides | Ignore them. Inherit the current Codex model unless the user explicitly requested a model. |
 | `Skill inspect-project` | Invoke the installed `$squad:inspect-project` skill in the lead when needed. |
 | Context handover (§Resilience) | Same rule: ~250k tokens of lead context, or ~40% of the window if that comes first. No `hand_off_to_session`: write BOARD + note in the run's worktree and tell the user to open a new Codex session with `$squad:codex-run resume`. |
+| Lint hook (`hooks/hooks.json`) | Codex runs it only after the user trusts it once with `/hooks`. Trusted or not, `ticket-check.mjs` lints the commit: always run it. |
 | Trello scripts | If `~/.codex/squad.env` exists, invoke them with `SQUAD_ENV_FILE="$HOME/.codex/squad.env"`; otherwise use their normal fallback. |
 
 The shared `.claude/squad.md` path is intentional: it is the one versioned project contract read by
