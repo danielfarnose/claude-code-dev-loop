@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Runs @developer or @qa as a `claude -p` process against OpenRouter (GPT-5.6 Sol by default),
-# instead of the session's Agent tool. Reason: inside one Claude Code session you cannot mix
+# OPT-IN, off by default: squad runs @developer and @qa on Claude through the Agent tool. With
+# OPENROUTER_ENABLED=1 this script runs their attempt 1 as a `claude -p` process against OpenRouter,
+# to compare another vendor's cost and quality. Why a separate process: inside one Claude Code session you cannot mix
 # backends per subagent — the whole process talks to ONE endpoint. To let these two agents use a
-# different model they are launched as a separate process carrying the OpenRouter env. The lead
-# uses this as ATTEMPT 1; if it fails (exit != 0, unusable output) it falls back to the usual Agent
-# tool (sonnet) — see commands/run.md §OpenRouter engine.
+# different model they are launched as a separate process carrying the OpenRouter env. If
+# it fails (exit != 0, unusable output) the lead goes back to Claude — see commands/run.md.
 #
 # Usage: agent-or.sh <developer|qa> <prompt-file> <workdir> [--dry-run]
 #   prompt-file: the lead's prompt (the same one it would hand the Agent tool), in a file.
@@ -18,7 +18,8 @@
 #
 # This optimization is Claude-only. Codex uses native Codex subagents and does not call this script.
 # Config in $SQUAD_ENV_FILE or ~/.claude/squad.env (shell variables win):
-#   OPENROUTER_API_KEY  — required. Without it, exit 78: the lead uses the fallback and carries on.
+#   OPENROUTER_ENABLED  — must be 1. Otherwise exit 78, even with a key: the lead uses Claude.
+#   OPENROUTER_API_KEY  — required. Without it, exit 78 too.
 #   OPENROUTER_MODEL    — optional, defaults to openai/gpt-5.6-sol.
 #
 # The ANTHROPIC_* env is set ONLY on the child process — never export it into the lead's session
@@ -54,6 +55,10 @@ for ENV_FILE in "${ENV_FILES[@]}"; do
     fi
   done < "$ENV_FILE"
 done
+if [[ "${OPENROUTER_ENABLED:-}" != "1" ]]; then
+  echo "OpenRouter is off (OPENROUTER_ENABLED is not 1) — run this role on Claude with the Agent tool" >&2
+  exit 78
+fi
 if [[ -z "${OPENROUTER_API_KEY:-}" ]]; then
   echo "OPENROUTER_API_KEY is not set (shell, SQUAD_ENV_FILE, or ~/.claude/squad.env) — use the Claude Agent fallback" >&2
   exit 78

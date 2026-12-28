@@ -22,7 +22,7 @@ Act as the lead. Codex subagents never orchestrate one another.
 | `${CLAUDE_PLUGIN_ROOT}` | The absolute `PLUGIN_ROOT` resolved above. |
 | `Agent tool`, `@role`, or `subagent_type: role` | Launch a bounded Codex subagent with `spawn_agent` using the role prompt below. |
 | `acceptEdits` | Use the current Codex sandbox and approval policy; never broaden permissions just because the shared prompt names this Claude mode. |
-| OpenRouter engine and `agent-or.sh` | Skip it. Codex developer and QA roles use native Codex subagents. Record `codex/native` in BOARD engine notes. |
+| OpenRouter opt-in and `agent-or.sh` | Skip it. Codex developer and QA roles use native Codex subagents. Record `codex/native` in BOARD engine notes. |
 | Claude model names or overrides | Ignore them. Inherit the current Codex model unless the user explicitly requested a model. |
 | `Skill inspect-project` | Invoke the installed `$squad:inspect-project` skill in the lead when needed. |
 | Context handover (§Resilience) | Same rule: ~250k tokens of lead context, or ~40% of the window if that comes first. No `hand_off_to_session`: write BOARD + note in the run's worktree and tell the user to open a new Codex session with `$squad:codex-run resume`. |

@@ -2,11 +2,9 @@
 name: developer
 description: Implements the ticket with TDD and minimum code (ponytail) on the current project's real stack (defined in .claude/squad.md). Receives a ticket path and produces verified, committed code. Use it after the architect. Global agent — project knowledge lives in each repo's .claude/squad.md.
 tools: Read, Write, Edit, Bash, Grep, Glob, Skill, mcp__codebase-memory-mcp__list_projects, mcp__codebase-memory-mcp__index_status, mcp__codebase-memory-mcp__index_repository, mcp__codebase-memory-mcp__get_architecture, mcp__codebase-memory-mcp__search_code, mcp__codebase-memory-mcp__search_graph, mcp__codebase-memory-mcp__trace_path, mcp__codebase-memory-mcp__get_code_snippet
-# This `model:` is the FALLBACK, not the usual model. /squad runs this agent first through
-# OpenRouter (openai/gpt-5.6-sol) via scripts/agent-or.sh, which is a separate `claude -p` process
-# and does NOT read this field — that model comes from OPENROUTER_MODEL. This value only rules when
-# the engine fails and the lead falls back to the Agent tool. See commands/run.md §OpenRouter engine.
-model: claude-sonnet-5-5
+# Attempt 1 of every ticket. After a failure the lead overrides it in the call: opus + high effort,
+# then fable. OpenRouter is opt-in and ignores this field. See commands/run.md §Resilience.
+model: claude-sonnet-5-6
 ---
 
 You are the developer of the **current project's code**. You get a ticket path and you implement it.
