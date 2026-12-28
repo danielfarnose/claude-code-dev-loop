@@ -335,9 +335,15 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    the contract, forbidden zones, the `Run:` line) is a script, so the @qa's turns go to logic
    and copy. On R0, where you run the gate, run it yourself.
 
-   **OpenRouter engine for @developer and @qa — attempt 1; the Agent tool is the fallback.** Within
-   a session you can't mix backends per subagent, so these two run as a separate
-   process:
+   **Engine: every role runs on Claude through the Agent tool**, on the model in its frontmatter
+   (overrides: `Risk: high` and chain closings below, and the ladder in §Resilience). Note in the
+   BOARD the model that ran each verdict (`engine: sonnet`, `engine: opus high`…) — without that
+   you can't compare quality later.
+
+   **OpenRouter for @developer and @qa — opt-in, off by default.** Only when
+   `~/.claude/squad.env` (or the shell) has `OPENROUTER_ENABLED=1`; otherwise skip this block. It
+   exists to compare another vendor's cost and quality on attempt 1. Within a session you can't mix
+   backends per subagent, so these two run as a separate process:
 
    ```
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-or.sh --check     # ONCE per run, BEFORE the first agent
@@ -346,25 +352,25 @@ upload on implementation tickets. A failed upload leaves the final ticket pendin
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/agent-or.sh qa        <prompt-file> <worktree-review>
    ```
 
-   **The `--check` is not optional: run it once at the start and, if it exits 78, don't even try** — note
-   the reason in the BOARD and start straight on the fallback. It costs a second and avoids what happened
+   **With it enabled, the `--check` is not optional: run it once at the start and, if it exits 78, don't
+   even try** — note the reason in the BOARD and start straight on Claude. It costs a second and avoids what happened
    on 2026-08-08: two agents launched in parallel died after 2 minutes because of an account with no
    credit, with the diagnosis arriving after the run instead of before.
 
    Model: `openai/gpt-5.6-sol` (override: `OPENROUTER_MODEL` in `~/.claude/squad.env`). The process's stdout is
    the agent's output (the @qa's verdict included). Rules:
-   - **ENGINE failure → fall back to the usual Agent tool, same prompt, without consuming an
+   - **ENGINE failure → go back to Claude (the Agent tool), same prompt, without consuming an
      iteration.** An engine failure is: exit ≠ 0 (**78 = the engine is not usable**: missing
      `OPENROUTER_API_KEY`, or the key doesn't infer, or the account has no credit for an agent
      turn), timeout, output with no new commit (developer, verify with `git log`) or with no
      `APPROVED`/`REJECTED` (qa).
    - **A REJECTED from the @qa is NOT an engine failure** — it's the normal loop: the next iteration
-     goes back to OpenRouter.
+     follows the ladder in §Resilience, on Claude.
    - The `ANTHROPIC_*` env lives ONLY inside the script's process — never export it in your
      session (it would redirect you entirely to OpenRouter).
-   - @architect, @pm and @security do NOT change: they still go through the Agent tool.
-   - Note in the BOARD which engine ran each verdict (`engine: or/gpt-5.6-sol` or
-     `engine: fallback sonnet`) — without that you can't compare quality later.
+   - @architect, @pm and @security never use it.
+   - Note it in the BOARD as `engine: or/<model>`; a run that went back to Claude, as
+     `engine: fallback opus high`.
 
    a. BOARD: → `in_progress`. @developer (ticket path) → writes the contract's `T-NN` tests first,
       implements + runs the gate from `squad.md` + commits ONLY what belongs to the ticket, and

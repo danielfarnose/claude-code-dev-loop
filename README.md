@@ -111,8 +111,8 @@ Keep `squad.env` outside the plugin and outside your project. Plugin updates rep
 plugin directory, and secrets should not be committed. Environment variables set in your shell take
 precedence if you need to use a different file via `SQUAD_ENV_FILE`.
 
-Codex needs no OpenRouter key: it uses native Codex subagents. `OPENROUTER_API_KEY` and
-`OPENROUTER_MODEL` in `.env.example` are optional and apply only to Claude Code.
+Codex needs no OpenRouter key: it uses native Codex subagents. The `OPENROUTER_*`
+values in `.env.example` are opt-in, off by default, and apply only to Claude Code.
 
 ### 3. Onboard a repository once
 
@@ -545,17 +545,40 @@ Most of the design here exists because something was measured, not because it so
 
 ### Model engine
 
-In **Claude Code**, `@developer` and `@qa` run on `openai/gpt-5.6-sol` through
-`scripts/agent-or.sh`, a separate `claude -p` process. The lead checks the engine once per run; a
-missing key, inference failure or no credit selects the Claude Agent fallback without spending an
-iteration.
+In **Claude Code**, every role runs on Claude. Each agent file pins its model, and the expensive
+models go where a mistake costs most:
+
+| Role | Model | When it changes |
+|---|---|---|
+| `@architect` | Fable 5.2 | Fable quota exhausted → Opus, high effort |
+| `@pm` | Opus 5.6 | — |
+| `@developer` | Sonnet 5.6 | climbs the ladder below |
+| `@qa` | Sonnet 5.6 | Opus on `Risk: high` and on the close of a ticket chain; climbs the ladder below |
+| `@security` · `@legal` | Opus 5.6 | — |
+| lead | the model of your session | — |
+
+**The ladder.** When a ticket fails (a `REJECTED`, a partial delivery or an engine failure), the
+next agent that touches it gets a stronger model:
+
+1. First attempt: the model in the table.
+2. After the first failure: Opus with high effort.
+3. After the second: Fable.
+4. After three `REJECTED`: the ticket is `blocked` and the lead stops and tells you.
+
+A ticket that looks hard from the start can begin on Opus or Fable. Overrides use the `opus` and
+`fable` aliases, so the exact version is the one your Claude Code resolves. The BOARD records the
+model that ran.
+
+**Other vendors, opt-in.** `scripts/agent-or.sh` can run the first attempt of `@developer` and
+`@qa` on an OpenRouter model, to compare cost and quality. It is off by default: it needs
+`OPENROUTER_ENABLED=1` plus a key. If the engine fails, that role goes back to Claude without
+spending an iteration.
 
 In **Codex**, all roles use native Codex subagents and inherit the current Codex model unless the
 user explicitly chose another one. Codex never calls `agent-or.sh`; the BOARD records
 `codex/native` as its engine.
 
 In either host, `REJECTED` is a product verdict, not an engine failure, and consumes an iteration.
-OpenRouter is optional and only affects the Claude optimization.
 
 ## Serial worktrees — one run at a time
 
@@ -645,8 +668,8 @@ the QA judges it on the code each commit wrote.
 
 ### Optional credentials
 
-Core development runs without them: Trello sync is skipped and Claude's developer/QA roles use their
-native fallback. Copy `.env.example` to `~/.claude/squad.env` for Claude Code or
+Core development runs without them: Trello sync is skipped and every role runs on
+Claude. Copy `.env.example` to `~/.claude/squad.env` for Claude Code or
 `~/.codex/squad.env` for Codex. You can instead point both hosts at one file with
 `SQUAD_ENV_FILE`. The file lives **outside** the plugin cache on purpose (the cache is replaced on
 every update) and outside your project's `.env` (the scripts don't read that); shell variables win
@@ -656,7 +679,8 @@ over the file.
 # ~/.claude/squad.env
 TRELLO_KEY=...          # Trello board mirror (optional)
 TRELLO_TOKEN=...
-OPENROUTER_API_KEY=...  # Claude-only developer/QA engine (optional)
+OPENROUTER_ENABLED=0    # 1 = try another vendor's model on developer/QA (Claude Code only)
+OPENROUTER_API_KEY=...  # only needed with the line above set to 1
 # OPENROUTER_MODEL=...  # defaults to openai/gpt-5.6-sol
 ```
 
@@ -666,9 +690,9 @@ OPENROUTER_API_KEY=...  # Claude-only developer/QA engine (optional)
   anywhere** — it is for OAuth and these scripts never use it. Then point each project at its
   board with a `Trello: board <id>` line in that project's `squad.md`; without that line the sync
   is skipped.
-- **OpenRouter** — a key from <https://openrouter.ai/settings/keys>, with credit loaded (the free
-  tier cannot afford an agent turn). Without it, or without credit, the lead detects it in one
-  `--check` and Claude's native Agent fallback runs instead — no iteration lost.
+- **OpenRouter** (opt-in) — `OPENROUTER_ENABLED=1` and a key from
+  <https://openrouter.ai/settings/keys>, with credit loaded (the free tier cannot afford an agent
+  turn). Without credit, the lead detects it in one `--check` and runs on Claude — no iteration lost.
 
 Tickets, BOARD and project knowledge always live in the project repository. The plugin never moves
 them into its own installation directory.
@@ -763,7 +787,7 @@ with your product's own words. Nothing goes live while `grep -rn "\[\[WRITE" .` 
 - **Precedence:** in Claude, a local `.claude/agents/<role>.md` overrides the plugin role. In Codex,
   project-specific instructions belong in `AGENTS.md`; the shared `.claude/squad.md` remains the
   stack, gate and product contract in both hosts.
-- **Models:** Claude uses the role frontmatter and optional OpenRouter engine described above.
+- **Models:** Claude uses the role frontmatter and the ladder in «Model engine».
   Codex inherits the active model for its native subagents. Both record the actual engine in BOARD.
 - **Process changes go here; project specifics go in that project's `squad.md`.** A change here
   applies to every project at once.
@@ -807,7 +831,7 @@ squad/
 │   ├── lint-gate.mjs          # golangci-lint · Biome · ESLint on the new lines of a commit
 │   ├── code-size.mjs          # file, function and complexity limits for new code
 │   ├── layers.mjs             # hexagonal layers: folders and import direction (TypeScript, Go)
-│   ├── agent-or.sh            # @developer and @qa over OpenRouter (--check before the first agent)
+│   ├── agent-or.sh            # opt-in: @developer and @qa over OpenRouter (off by default)
 │   ├── launch-audit.sh        # ~10 s curl audit of a live domain (headers, robots, 404, meta, OG, favicon, weight)
 │   ├── legal-render.mjs       # render a legal template from legal-answers.json (--check self-test)
 │   ├── flow-explainer.mjs     # source-verified interactive map (fragment or standalone, zero deps)

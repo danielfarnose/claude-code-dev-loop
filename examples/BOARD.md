@@ -14,14 +14,14 @@ that is what makes `/squad:run resume` possible.
 - Phase: idle
 - Current ticket: — · Iteration: —
 - Next step: run closed and merged; nothing pending
-- engine: or/gpt-5.6-sol (developer and qa) · fallback not used
+- engine: Claude · developer and qa on sonnet, opus high after a REJECTED
 
 ## Tickets
 
 | Ticket | Title | Theme | Prio | Status | Iter | Commit | Notes |
 |--------|-------|-------|------|--------|------|--------|-------|
-| `01-render-pdf` | [Invoices] Render an issued invoice as a PDF | invoices | P1 | done | 1/3 | `a3f91c2` | An issued invoice can now be turned into a PDF · Example: you open a March invoice and the system builds the same document you send by hand today · APPROVED, full gate (142 tests) · engine: or/gpt-5.6-sol |
-| `02-download-endpoint` | [Portal] Download your own invoice from the portal | portal, invoices | P1 | done | 2/3 | `7b2e5d0` | Customers download their invoice themselves, no email needed · Example: you open the portal, hit «Download» on an invoice and the PDF comes down · REJECTED on the 1st round: the endpoint returned any customer's invoice by changing the id (tenant isolation) · APPROVED on the 2nd with an ownership check plus a regression test · engine: or/gpt-5.6-sol |
+| `01-render-pdf` | [Invoices] Render an issued invoice as a PDF | invoices | P1 | done | 1/3 | `a3f91c2` | An issued invoice can now be turned into a PDF · Example: you open a March invoice and the system builds the same document you send by hand today · APPROVED, full gate (142 tests) · engine: sonnet |
+| `02-download-endpoint` | [Portal] Download your own invoice from the portal | portal, invoices | P1 | done | 2/3 | `7b2e5d0` | Customers download their invoice themselves, no email needed · Example: you open the portal, hit «Download» on an invoice and the PDF comes down · REJECTED on the 1st round: the endpoint returned any customer's invoice by changing the id (tenant isolation) · APPROVED on the 2nd with an ownership check plus a regression test · engine: sonnet, then opus high on the 2nd |
 | `03-portal-button` | [Portal] Download button on the invoice detail screen | portal | P2 | done | 1/3 | `c81a447` | The button is visible on the invoice detail screen · APPROVED, full gate · QA: screenshots attached |
 
 ## How to read this board
